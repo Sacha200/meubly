@@ -48,7 +48,10 @@ body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body)
 }
 @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
 nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
-nav.toc p { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
 nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
 nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
 nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
@@ -107,7 +110,8 @@ pre code { background: none; padding: 0; font-size: inherit; }
 
 <div class="wrap">
   <nav class="toc" aria-label="Sommaire">
-    <p>Sommaire</p>
+    <details open>
+    <summary>Sommaire</summary>
     <ol>
       <li><a href="#objectif">Objectif</a></li>
       <li><a href="#decoupage">Découpage</a></li>
@@ -117,9 +121,15 @@ pre code { background: none; padding: 0; font-size: inherit; }
       <li class="sub"><a href="#categorymap">categoryMap.js</a></li>
       <li class="sub"><a href="#match">match.js</a></li>
       <li><a href="#tests">Les tests (4a)</a></li>
+      <li><a href="#base">La base (4b)</a></li>
+      <li class="sub"><a href="#migration">La migration</a></li>
+      <li class="sub"><a href="#repository">ingestionRepository.js</a></li>
+      <li class="sub"><a href="#run">run.js</a></li>
+      <li class="sub"><a href="#dbtests">Les tests base</a></li>
       <li><a href="#verifs">Vérifications</a></li>
       <li><a href="#retenir">À retenir</a></li>
     </ol>
+    </details>
   </nav>
 
   <main>
@@ -129,7 +139,8 @@ pre code { background: none; padding: 0; font-size: inherit; }
       <h1>Tâche 4 : rapprochement et écriture en base</h1>
       <p class="lede">Décider, pour chaque article lu chez un marchand, s'il rejoint un meuble déjà connu, en crée un nouveau ou attend l'avis d'un admin, puis l'écrire en base avec son offre.</p>
       <div class="meta">
-        <span class="chip">4a en cours</span>
+        <span class="chip ok">PR #30 (4a)</span>
+        <span class="chip">4b en cours</span>
         <span class="chip">feat/ingestion-matching</span>
         <span class="chip">26 nov. 2026</span>
       </div>
@@ -391,10 +402,695 @@ describe("decide", () =&gt; {
       </ul>
     </section>
 
+    <section id="base">
+      <h2>La base (4b)</h2>
+      <p>La décision de la 4a devient des lignes en base. <code>run.js</code> enchaîne les étapes pour un marchand ; <code>ingestionRepository.js</code> est le seul fichier de la collecte qui parle à Supabase. Le test donne à <code>run.js</code> un faux adaptateur et le vrai dépôt, sur la base locale.</p>
+
+      <article class="file" id="migration">
+        <h3>La migration</h3>
+        <span class="path">supabase/migrations/20261126215011_ingestion_matching.sql</span>
+        <p>Une seule nouveauté : la recherche de meubles proches. L'index unique <code>partner_product (partner_id, external_id)</code> prévu par le plan existait déjà dans la baseline.</p>
+<pre><code class="language-sql">-- Phase 3, tache 4 (spec 6.4) : meubles proches d'un article sans EAN, pour la file de rapprochement.
+-- L'index unique partner_product (partner_id, external_id) existe deja (baseline). Idempotent.
+
+CREATE OR REPLACE FUNCTION public.find_similar_furniture(p_brand text, p_title text)
+RETURNS TABLE (furniture_id uuid, score real)
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+    SELECT f.furniture_id, extensions.similarity(f.title, p_title) AS score
+    FROM public.furniture f
+    WHERE lower(f.brand) = lower(p_brand)
+        AND extensions.similarity(f.title, p_title) &gt;= 0.6
+    ORDER BY score DESC
+    LIMIT 3
+$$;
+
+COMMENT ON FUNCTION public.find_similar_furniture(text, text) IS
+    'Au plus 3 meubles de meme marque au titre proche (trigrammes &gt;= 0.6), meilleurs d''abord';
+
+REVOKE EXECUTE ON FUNCTION public.find_similar_furniture(text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.find_similar_furniture(text, text) TO service_role;
+
+NOTIFY pgrst, 'reload schema';</code></pre>
+        <ul class="notes">
+          <li><b>similarity</b><span>Fonction de l'extension <code>pg_trgm</code> : part des groupes de trois lettres communs aux deux titres, de 0 à 1.</span></li>
+          <li><b>SET search_path = ''</b><span>La fonction n'utilise que des noms complets (<code>public.</code>, <code>extensions.</code>) : personne ne peut la détourner en créant une table du même nom ailleurs.</span></li>
+          <li><b>service_role seulement</b><span>Un visiteur ne peut pas l'appeler pour sonder le catalogue.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="repository">
+        <h3>ingestionRepository.js</h3>
+        <span class="path">meubly-back/repositories/ingestionRepository.js</span>
+<pre><code class="language-javascript">// Ecritures de la collecte (phase 3, tache 4) : seul module de l'ingestion a parler a Supabase.
+import { supabase } from "../supabase.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+const PAGE = 1000; // nombre de lignes maximal rendu par PostgREST en une requete
+
+/** supabase-js ne leve pas sur erreur : on leve ici, une seule fois. */
+function must({ data, error }) {
+  if (error) throw error;
+  return data;
+}
+
+const daysBefore = (now, days) =&gt; new Date(now.getTime() - days * DAY).toISOString();
+
+export const ingestionRepository = {
+  /** Partenaires actifs qui ont un adaptateur de collecte. */
+  async listActiveAdapterPartners() {
+    return must(
+      await supabase
+        .from("partner")
+        .select("partner_id, name, adapter, adapter_config")
+        .eq("is_active", true)
+        .not("adapter", "is", null)
+    );
+  },
+
+  /** @returns {Promise&lt;number&gt;} ingestion_run_id */
+  async startRun(partnerId) {
+    const run = must(
+      await supabase
+        .from("ingestion_run")
+        .insert({ partner_id: partnerId })
+        .select("ingestion_run_id")
+        .single()
+    );
+    return run.ingestion_run_id;
+  },
+
+  /** Clot l'execution ; seules les 50 premieres erreurs sont gardees, le compteur reste exact. */
+  async finishRun(runId, { status, seen, created, updated, errors }) {
+    must(
+      await supabase
+        .from("ingestion_run")
+        .update({
+          status,
+          finished_at: new Date().toISOString(),
+          seen_count: seen,
+          created_count: created,
+          updated_count: updated,
+          error_count: errors.length,
+          errors: errors.slice(0, 50),
+        })
+        .eq("ingestion_run_id", runId)
+    );
+  },
+
+  /**
+   * Enregistre la fiche marchande. Un furnitureId null ne remplace pas un rattachement existant
+   * (par exemple decide par un admin) : la colonne n'est alors pas envoyee.
+   * @returns {Promise&lt;string&gt;} partner_product_id
+   */
+  async upsertPartnerProduct(partnerId, item, furnitureId) {
+    const row = {
+      partner_id: partnerId,
+      external_id: item.externalId,
+      external_url: item.url,
+      external_title: item.productTitle,
+      raw_payload: { ...item, description: undefined, images: undefined }, // undefined : cle omise en JSON
+      last_seen_at: new Date().toISOString(),
+      ...(furnitureId &amp;&amp; { furniture_id: furnitureId }),
+    };
+    const saved = must(
+      await supabase
+        .from("partner_product")
+        .upsert(row, { onConflict: "partner_id,external_id" })
+        .select("partner_product_id")
+        .single()
+    );
+    return saved.partner_product_id;
+  },
+
+  async furnitureByGtin(gtin) {
+    return must(
+      await supabase
+        .from("furniture")
+        .select("furniture_id, product_id")
+        .eq("gtin", gtin)
+        .maybeSingle()
+    );
+  },
+
+  async findSimilar(brand, title) {
+    return must(await supabase.rpc("find_similar_furniture", { p_brand: brand, p_title: title }));
+  },
+
+  /** @returns {Promise&lt;string&gt;} product_id */
+  async createProduct(item) {
+    const product = must(
+      await supabase
+        .from("product")
+        .insert({
+          brand: item.brand,
+          title: item.productTitle,
+          description: item.description,
+          cover_url: item.images[0] ?? null,
+        })
+        .select("product_id")
+        .single()
+    );
+    return product.product_id;
+  },
+
+  /** Cree la variante, ses images et sa categorie racine. @returns {Promise&lt;string&gt;} furniture_id */
+  async createFurniture(item, productId, categoryLabel) {
+    const furniture = must(
+      await supabase
+        .from("furniture")
+        .insert({
+          title: item.variantLabel
+            ? `${item.productTitle} - ${item.variantLabel}`
+            : item.productTitle,
+          description: item.description,
+          cover_url: item.images[0] ?? null,
+          brand: item.brand,
+          gtin: item.gtin,
+          manufacturer_ref: item.manufacturerRef,
+          weight_kg: item.weightKg,
+          attributes: item.attributes,
+          product_id: productId,
+          variant_label: item.variantLabel || null,
+        })
+        .select("furniture_id")
+        .single()
+    );
+    const id = furniture.furniture_id;
+    if (item.images.length) {
+      const images = item.images.map((url, position) =&gt; ({
+        furniture_id: id,
+        url,
+        position,
+        is_cover: position === 0,
+        source: "ingestion",
+      }));
+      must(await supabase.from("furniture_image").insert(images));
+    }
+    const category = must(
+      await supabase
+        .from("category")
+        .select("category_id")
+        .eq("label", categoryLabel)
+        .is("parent_id", null)
+        .single()
+    );
+    must(
+      await supabase
+        .from("furniture_category")
+        .insert({ furniture_id: id, category_id: category.category_id })
+    );
+    return id;
+  },
+
+  /** Complete les colonnes vides d'un meuble existant, sans jamais ecraser une valeur. */
+  async fillEmptyFields(furnitureId, item) {
+    const current = must(
+      await supabase
+        .from("furniture")
+        .select("description, cover_url, brand, manufacturer_ref, weight_kg")
+        .eq("furniture_id", furnitureId)
+        .single()
+    );
+    const incoming = {
+      description: item.description,
+      cover_url: item.images[0] ?? null,
+      brand: item.brand,
+      manufacturer_ref: item.manufacturerRef,
+      weight_kg: item.weightKg,
+    };
+    const patch = Object.fromEntries(
+      Object.entries(incoming).filter(([key, value]) =&gt; value &amp;&amp; !current[key])
+    );
+    if (Object.keys(patch).length) {
+      must(await supabase.from("furniture").update(patch).eq("furniture_id", furnitureId));
+    }
+  },
+
+  /**
+   * Produits des variantes deja rattachees pour cette page chez ce marchand, plus ancienne d'abord.
+   * @returns {Promise&lt;string[]&gt;} product_id distincts
+   */
+  async productIdsForPage(partnerId, pageId) {
+    const rows = must(
+      await supabase
+        .from("partner_product")
+        .select("furniture(product_id)")
+        .eq("partner_id", partnerId)
+        .eq("raw_payload-&gt;&gt;pageId", pageId)
+        .not("furniture_id", "is", null)
+        .order("created_at")
+    );
+    return [...new Set(rows.map((row) =&gt; row.furniture?.product_id).filter(Boolean))];
+  },
+
+  /** Offre neuve vendue par le marchand lui-meme ; la livraison reste inconnue. */
+  async upsertOffer(furnitureId, partnerId, item, now) {
+    must(
+      await supabase.from("offer").upsert(
+        {
+          furniture_id: furnitureId,
+          partner_id: partnerId,
+          seller_name: null,
+          condition: "new",
+          url_website: item.url,
+          external_title: item.productTitle,
+          price: item.price,
+          availability: item.availability,
+          status: "active",
+          last_seen_at: now.toISOString(),
+        },
+        { onConflict: "furniture_id,partner_id,seller_name,condition" }
+      )
+    );
+  },
+
+  /** Ajoute les rapprochements proposes ; un candidat deja connu (meme refuse) reste tel quel. */
+  async addCandidates(partnerProductId, candidates) {
+    const rows = candidates.map(({ furniture_id, score }) =&gt; ({
+      partner_product_id: partnerProductId,
+      furniture_id,
+      score,
+      reason: "titre proche, meme marque",
+    }));
+    must(
+      await supabase
+        .from("match_candidate")
+        .upsert(rows, { onConflict: "partner_product_id,furniture_id", ignoreDuplicates: true })
+    );
+  },
+
+  /** Peremption : stale apres 3 jours sans etre vue, removed apres 14. */
+  async expireOffers(partnerId, now) {
+    must(
+      await supabase
+        .from("offer")
+        .update({ status: "removed" })
+        .eq("partner_id", partnerId)
+        .eq("status", "stale")
+        .lt("last_seen_at", daysBefore(now, 14))
+    );
+    must(
+      await supabase
+        .from("offer")
+        .update({ status: "stale" })
+        .eq("partner_id", partnerId)
+        .eq("status", "active")
+        .lt("last_seen_at", daysBefore(now, 3))
+    );
+  },
+
+  /**
+   * Pages deja lues chez ce marchand, pour que l'adaptateur saute celles qui n'ont pas change.
+   * @returns {Promise&lt;Map&lt;string, { updatedAt: string, gtins: Record&lt;string, string|null&gt; }&gt;&gt;}
+   */
+  async knownPages(partnerId) {
+    const pages = new Map();
+    for (let from = 0; ; from += PAGE) {
+      const rows = must(
+        await supabase
+          .from("partner_product")
+          .select("raw_payload")
+          .eq("partner_id", partnerId)
+          .order("partner_product_id")
+          .range(from, from + PAGE - 1)
+      );
+      for (const { raw_payload: item } of rows) {
+        if (!item?.pageUpdatedAt) continue;
+        const page = pages.get(item.pageId) ?? { updatedAt: item.pageUpdatedAt, gtins: {} };
+        page.gtins[item.externalId] = item.gtin;
+        pages.set(item.pageId, page);
+      }
+      if (rows.length &lt; PAGE) return pages;
+    }
+  },
+
+  /** Les clics de plus de 13 mois sont supprimes. */
+  async purgeOldClicks(now) {
+    const limit = new Date(now);
+    limit.setMonth(limit.getMonth() - 13);
+    must(await supabase.from("click_out").delete().lt("clicked_at", limit.toISOString()));
+  },
+};</code></pre>
+        <ul class="notes">
+          <li><b>must</b><span>supabase-js ne lève jamais d'erreur : <code>must</code> la lève à notre place, une fois pour toutes.</span></li>
+          <li><b>upsertPartnerProduct</b><span>Un <code>furnitureId</code> nul n'est pas envoyé : un rattachement validé par un admin ne serait sinon effacé à la collecte suivante. <code>description</code> et <code>images</code> ne sont pas gardées dans <code>raw_payload</code>.</span></li>
+          <li><b>upsertOffer</b><span>S'appuie sur la clé unique de l'offre : un deuxième passage met à jour la ligne. Le trigger de <code>price_history</code> n'ajoute une ligne que si le prix change.</span></li>
+          <li><b>fillEmptyFields</b><span>Complète un meuble existant sans jamais écraser une valeur.</span></li>
+          <li><b>expireOffers</b><span>D'abord <code>stale</code> vers <code>removed</code> (14 jours), puis <code>active</code> vers <code>stale</code> (3 jours) : une offre ne descend que d'un cran par exécution.</span></li>
+          <li><b>knownPages</b><span>Lit par paquets de 1000, la limite de PostgREST : sans boucle, un gros catalogue serait coupé sans message.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="run">
+        <h3>run.js</h3>
+        <span class="path">meubly-back/ingestion/run.js</span>
+<pre><code class="language-javascript">// Une execution de collecte pour un marchand : lire, rapprocher, ecrire, perimer (spec 6.4).
+import { categoryLabelFor } from "./categoryMap.js";
+import { decide } from "./match.js";
+
+const MAX_FAILURE_RATE = 0.2;
+
+/**
+ * @param {{
+ *   partner: { partner_id: string, adapter_config: object },
+ *   adapter: import("./adapters/index.js").Adapter,
+ *   brands: Set&lt;string&gt;,
+ *   repo: typeof import("../repositories/ingestionRepository.js").ingestionRepository,
+ *   fetchText: (url: string) =&gt; Promise&lt;string&gt;,
+ *   now?: Date,
+ * }} options
+ * @returns {Promise&lt;{ status: "succeeded"|"partial"|"failed", seen: number, created: number,
+ *   updated: number, errors: { externalId: string|null, message: string }[] }&gt;}
+ */
+export async function runPartner({ partner, adapter, brands, repo, fetchText, now = new Date() }) {
+  const partnerId = partner.partner_id;
+  const runId = await repo.startRun(partnerId);
+  const result = { seen: 0, created: 0, updated: 0, errors: [] };
+  const offered = new Set(); // meubles qui ont deja recu une offre de ce marchand pendant l'execution
+  let failures = 0;
+  let status;
+
+  const note = (item, message) =&gt; result.errors.push({ externalId: item.externalId, message });
+
+  async function ingest(item) {
+    const decision = await decide(item, {
+      furnitureByGtin: repo.furnitureByGtin,
+      similar: repo.findSimilar,
+    });
+    let furnitureId = null;
+    if (decision.action === "attach") {
+      furnitureId = decision.furnitureId;
+      await repo.fillEmptyFields(furnitureId, item);
+    } else if (decision.action === "create") {
+      const [productId, other] = await repo.productIdsForPage(partnerId, item.pageId);
+      if (other) note(item, `page ${item.pageId} rattachee a plusieurs produits`);
+      furnitureId = await repo.createFurniture(
+        item,
+        productId ?? (await repo.createProduct(item)),
+        categoryLabelFor(item)
+      );
+      result.created += 1;
+    }
+    const partnerProductId = await repo.upsertPartnerProduct(partnerId, item, furnitureId);
+    if (decision.action === "candidate") {
+      await repo.addCandidates(partnerProductId, decision.candidates);
+    }
+    if (!furnitureId) return;
+    if (offered.has(furnitureId)) return note(item, "deuxieme article pour le meme meuble, ignore");
+    offered.add(furnitureId);
+    await repo.upsertOffer(furnitureId, partnerId, item, now);
+    if (decision.action === "attach") result.updated += 1;
+  }
+
+  try {
+    const ctx = {
+      config: partner.adapter_config,
+      fetchText,
+      knownPages: await repo.knownPages(partnerId),
+    };
+    for await (const item of adapter.listItems(ctx, brands)) {
+      result.seen += 1;
+      try {
+        await ingest(item);
+      } catch (error) {
+        failures += 1;
+        note(item, error.message);
+      }
+    }
+    if (failures &gt; result.seen * MAX_FAILURE_RATE) status = "failed";
+    else status = result.errors.length ? "partial" : "succeeded";
+  } catch (error) {
+    // BlockedError, ou toute erreur de lecture du catalogue : on s'arrete sans rien perimer.
+    result.errors.push({ externalId: null, message: error.message });
+    status = "failed";
+  }
+
+  if (status !== "failed") await repo.expireOffers(partnerId, now);
+  await repo.finishRun(runId, { status, ...result });
+  return { status, ...result };
+}</code></pre>
+        <ul class="notes">
+          <li><b>repo en paramètre</b><span><code>run.js</code> n'importe pas Supabase : il reçoit le dépôt et l'adaptateur. C'est ce qui permet le faux adaptateur du test.</span></li>
+          <li><b>offered</b><span>Deux articles du même marchand sur le même meuble : seul le premier donne une offre, le second est noté dans <code>errors</code>.</span></li>
+          <li><b>statut</b><span>Le seuil de 20 % ne compte que les vraies pannes ; un doublon noté donne <code>partial</code>. Une erreur de lecture du catalogue (blocage, réseau) donne <code>failed</code>, et rien n'est périmé : un blocage ne doit pas vider les offres.</span></li>
+          <li><b>compteurs</b><span><code>created</code> : meubles créés ; <code>updated</code> : offres posées sur un meuble existant.</span></li>
+          <li><b>limite assumée</b><span>Un article sans EAN rattaché à la main par un admin ne reçoit pas encore d'offre : ce sera traité avec l'écran de rapprochement.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="dbtests">
+        <h3>Les tests base</h3>
+        <span class="path">meubly-back/tests/db/ingestion.db.test.js</span>
+        <p>Chaque test crée ses deux marchands ; une marque unique par exécution permet de tout supprimer à la fin. Les EAN sont tirés au hasard avec une clé de contrôle valide, pour ne jamais heurter un meuble existant.</p>
+<pre><code class="language-javascript">import { describe, it, expect, beforeEach, afterAll } from "vitest";
+import { adminClient } from "./helpers.js";
+import { ingestionRepository as repo } from "../../repositories/ingestionRepository.js";
+import { runPartner } from "../../ingestion/run.js";
+import { BlockedError } from "../../ingestion/politeFetch.js";
+
+const admin = adminClient();
+const BRAND = `IngestTest${Date.now()}`;
+const DAY = 24 * 60 * 60 * 1000;
+const partnerIds = [];
+
+/** EAN-13 valide au hasard (prefixe 200, reserve a l'usage interne). */
+function ean() {
+  const body = "200" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+  const sum = [...body].reduce((acc, digit, i) =&gt; acc + Number(digit) * (i % 2 ? 3 : 1), 0);
+  return body + ((10 - (sum % 10)) % 10);
+}
+
+let counter = 0;
+/** Article au format ScrapedItem ; chaque appel a son propre externalId. */
+function item(fields = {}) {
+  counter += 1;
+  return {
+    externalId: `v${counter}`,
+    pageId: `p${counter}`,
+    pageUpdatedAt: "2026-11-20T10:00:00Z",
+    url: `https://shop.test/v${counter}`,
+    brand: BRAND,
+    productTitle: `Chaise Test ${counter}`,
+    variantLabel: "",
+    gtin: null,
+    manufacturerRef: null,
+    price: 100,
+    availability: "in_stock",
+    images: [],
+    description: null,
+    attributes: {},
+    weightKg: null,
+    categoryHint: null,
+    ...fields,
+  };
+}
+
+/** Adaptateur factice : rend les articles donnes, puis leve `failWith` s'il est fourni. */
+const fakeAdapter = (items, failWith) =&gt; ({
+  async *listItems() {
+    yield* items;
+    if (failWith) throw failWith;
+  },
+});
+
+async function createPartner() {
+  const { data, error } = await admin
+    .from("partner")
+    .insert({ name: `Test ${BRAND} ${partnerIds.length}`, adapter: "shopify" })
+    .select()
+    .single();
+  if (error) throw error;
+  partnerIds.push(data.partner_id);
+  return data;
+}
+
+const run = (partner, items, { failWith, now } = {}) =&gt;
+  runPartner({
+    partner,
+    adapter: fakeAdapter(items, failWith),
+    brands: new Set(),
+    repo,
+    fetchText: async () =&gt; "",
+    now,
+  });
+
+const furnitureOf = async (gtin) =&gt;
+  (await admin.from("furniture").select("*").eq("gtin", gtin).single()).data;
+
+const offersOf = async (partnerId) =&gt;
+  (await admin.from("offer").select("*").eq("partner_id", partnerId)).data;
+
+describe("collecte (base locale)", () =&gt; {
+  let shopA;
+  let shopB;
+
+  beforeEach(async () =&gt; {
+    shopA = await createPartner();
+    shopB = await createPartner();
+  });
+
+  afterAll(async () =&gt; {
+    // ingestion_run n'a pas de cascade ; partner_product et offer partent avec le partenaire
+    await admin.from("ingestion_run").delete().in("partner_id", partnerIds);
+    await admin.from("partner").delete().in("partner_id", partnerIds);
+    await admin.from("furniture").delete().eq("brand", BRAND);
+    await admin.from("product").delete().eq("brand", BRAND);
+  });
+
+  it("rassemble deux marchands sur un meme EAN", async () =&gt; {
+    const gtin = ean();
+    await run(shopA, [item({ gtin, price: 120 })]);
+    await run(shopB, [item({ gtin, price: 95 })]);
+
+    const { data: rows } = await admin.from("furniture").select("*").eq("gtin", gtin);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].product_id).not.toBeNull();
+    expect(rows[0].cached_nb_offers).toBe(2);
+    expect(Number(rows[0].cached_min_price)).toBe(95);
+    const offers = [...(await offersOf(shopA.partner_id)), ...(await offersOf(shopB.partner_id))];
+    expect(offers.map((offer) =&gt; offer.status)).toEqual(["active", "active"]);
+  });
+
+  it("range deux variantes d'une meme page sous un meme produit", async () =&gt; {
+    const [red, blue] = [ean(), ean()];
+    await run(shopA, [
+      item({ gtin: red, pageId: "page-v", variantLabel: "Rouge" }),
+      item({ gtin: blue, pageId: "page-v", variantLabel: "Bleu" }),
+    ]);
+
+    const a = await furnitureOf(red);
+    const b = await furnitureOf(blue);
+    expect(a.furniture_id).not.toBe(b.furniture_id);
+    expect(a.product_id).toBe(b.product_id);
+  });
+
+  it("garde un article sans EAN sans creer de meuble", async () =&gt; {
+    const lone = item({ productTitle: "Objet sans code" });
+    await run(shopA, [lone]);
+
+    const { data } = await admin
+      .from("partner_product")
+      .select("furniture_id")
+      .eq("partner_id", shopA.partner_id)
+      .eq("external_id", lone.externalId)
+      .single();
+    expect(data.furniture_id).toBeNull();
+    const { count } = await admin
+      .from("furniture")
+      .select("*", { count: "exact", head: true })
+      .eq("title", "Objet sans code");
+    expect(count).toBe(0);
+  });
+
+  it("propose un rapprochement pour un article sans EAN proche d'un meuble connu", async () =&gt; {
+    const gtin = ean();
+    await run(shopA, [item({ gtin, productTitle: "Fauteuil Lounge Palissade" })]);
+    const known = await furnitureOf(gtin);
+    const lone = item({ productTitle: "Fauteuil Lounge Palissad" });
+    await run(shopB, [lone]);
+
+    const { data } = await admin
+      .from("match_candidate")
+      .select("furniture_id, status, partner_product!inner(external_id, partner_id)")
+      .eq("partner_product.partner_id", shopB.partner_id);
+    expect(data).toEqual([
+      expect.objectContaining({ furniture_id: known.furniture_id, status: "pending" }),
+    ]);
+  });
+
+  it("n'ajoute une ligne d'historique que si le prix change", async () =&gt; {
+    const gtin = ean();
+    const listing = item({ gtin, price: 100 });
+    await run(shopA, [listing]);
+    await run(shopA, [listing]);
+    const [offer] = await offersOf(shopA.partner_id);
+    const history = async () =&gt;
+      (await admin.from("price_history").select("price").eq("offer_id", offer.offer_id)).data;
+    expect(await history()).toHaveLength(1);
+
+    await run(shopA, [{ ...listing, price: 80 }]);
+    expect(await history()).toHaveLength(2);
+  });
+
+  it("ignore un second article du meme marchand sur le meme meuble", async () =&gt; {
+    const gtin = ean();
+    const result = await run(shopA, [item({ gtin }), item({ gtin })]);
+
+    expect(await offersOf(shopA.partner_id)).toHaveLength(1);
+    expect(result.errors).toHaveLength(1);
+    expect(result.status).toBe("partial");
+  });
+
+  it("echoue sans rien perimer quand le marchand bloque", async () =&gt; {
+    const gtin = ean();
+    const fiveDaysAgo = new Date(Date.now() - 5 * DAY);
+    await run(shopA, [item({ gtin })], { now: fiveDaysAgo });
+
+    const result = await run(shopA, [item({ gtin: ean() })], {
+      failWith: new BlockedError("403"),
+    });
+
+    expect(result.status).toBe("failed");
+    const { furniture_id } = await furnitureOf(gtin);
+    const offers = await offersOf(shopA.partner_id);
+    expect(offers.find((offer) =&gt; offer.furniture_id === furniture_id).status).toBe("active");
+  });
+
+  it("perime les offres qui ne sont plus vues", async () =&gt; {
+    const [recent, old] = [ean(), ean()];
+    await run(shopA, [item({ gtin: recent })], { now: new Date(Date.now() - 5 * DAY) });
+    await run(shopA, [item({ gtin: old })], { now: new Date(Date.now() - 15 * DAY) });
+    const oldId = (await furnitureOf(old)).furniture_id;
+    await admin.from("offer").update({ status: "stale" }).eq("furniture_id", oldId);
+
+    const result = await run(shopA, []);
+
+    expect(result.status).toBe("succeeded");
+    const status = Object.fromEntries(
+      (await offersOf(shopA.partner_id)).map((offer) =&gt; [offer.furniture_id, offer.status])
+    );
+    expect(status[(await furnitureOf(recent)).furniture_id]).toBe("stale");
+    expect(status[oldId]).toBe("removed");
+  });
+
+  it("enregistre chaque execution avec ses compteurs", async () =&gt; {
+    const gtin = ean();
+    await run(shopA, [item({ gtin }), item()]);
+    await run(shopB, [item({ gtin })]);
+
+    const { data } = await admin
+      .from("ingestion_run")
+      .select("partner_id, status, finished_at, seen_count, created_count, updated_count")
+      .in("partner_id", [shopA.partner_id, shopB.partner_id])
+      .order("ingestion_run_id");
+    expect(data).toEqual([
+      expect.objectContaining({
+        status: "succeeded",
+        seen_count: 2,
+        created_count: 1,
+        updated_count: 0,
+      }),
+      expect.objectContaining({
+        status: "succeeded",
+        seen_count: 1,
+        created_count: 0,
+        updated_count: 1,
+      }),
+    ]);
+    expect(data.every((row) =&gt; row.finished_at)).toBe(true);
+  });
+});</code></pre>
+      </article>
+    </section>
+
     <section id="verifs">
       <h2>Vérifications</h2>
       <div>
         <div class="cmd"><code>npm run test:run</code><span class="chip ok">164 verts · 19 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">87 verts, dont 9 de collecte (4b)</span></div>
         <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
         <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
       </div>
@@ -405,7 +1101,8 @@ describe("decide", () =&gt; {
       <ul class="plain">
         <li><b>Décider sans la base.</b> La logique de rapprochement se teste en quelques millisecondes ; la base ne sert qu'à fournir les réponses.</li>
         <li><b>Jamais de meuble sans EAN.</b> Un rapprochement par le titre reste une proposition.</li>
-        <li><b>Suite :</b> 4b, la migration et l'écriture en base.</li>
+        <li><b>Un blocage ne périme rien.</b> Sans lecture complète, on ne sait pas ce qui a disparu : on garde tout.</li>
+        <li><b>Suite :</b> 4c, la commande <code>npm run ingest</code> et un essai réel sur Connox et Fleux.</li>
       </ul>
     </section>
   </main>

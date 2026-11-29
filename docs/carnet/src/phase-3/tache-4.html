@@ -8,7 +8,8 @@
 
 <div class="wrap">
   <nav class="toc" aria-label="Sommaire">
-    <p>Sommaire</p>
+    <details open>
+    <summary>Sommaire</summary>
     <ol>
       <li><a href="#objectif">Objectif</a></li>
       <li><a href="#decoupage">Découpage</a></li>
@@ -18,9 +19,15 @@
       <li class="sub"><a href="#categorymap">categoryMap.js</a></li>
       <li class="sub"><a href="#match">match.js</a></li>
       <li><a href="#tests">Les tests (4a)</a></li>
+      <li><a href="#base">La base (4b)</a></li>
+      <li class="sub"><a href="#migration">La migration</a></li>
+      <li class="sub"><a href="#repository">ingestionRepository.js</a></li>
+      <li class="sub"><a href="#run">run.js</a></li>
+      <li class="sub"><a href="#dbtests">Les tests base</a></li>
       <li><a href="#verifs">Vérifications</a></li>
       <li><a href="#retenir">À retenir</a></li>
     </ol>
+    </details>
   </nav>
 
   <main>
@@ -30,7 +37,8 @@
       <h1>Tâche 4 : rapprochement et écriture en base</h1>
       <p class="lede">Décider, pour chaque article lu chez un marchand, s'il rejoint un meuble déjà connu, en crée un nouveau ou attend l'avis d'un admin, puis l'écrire en base avec son offre.</p>
       <div class="meta">
-        <span class="chip">4a en cours</span>
+        <span class="chip ok">PR #30 (4a)</span>
+        <span class="chip">4b en cours</span>
         <span class="chip">feat/ingestion-matching</span>
         <span class="chip">26 nov. 2026</span>
       </div>
@@ -122,10 +130,62 @@
       </ul>
     </section>
 
+    <section id="base">
+      <h2>La base (4b)</h2>
+      <p>La décision de la 4a devient des lignes en base. <code>run.js</code> enchaîne les étapes pour un marchand ; <code>ingestionRepository.js</code> est le seul fichier de la collecte qui parle à Supabase. Le test donne à <code>run.js</code> un faux adaptateur et le vrai dépôt, sur la base locale.</p>
+
+      <article class="file" id="migration">
+        <h3>La migration</h3>
+        <span class="path">supabase/migrations/20261126215011_ingestion_matching.sql</span>
+        <p>Une seule nouveauté : la recherche de meubles proches. L'index unique <code>partner_product (partner_id, external_id)</code> prévu par le plan existait déjà dans la baseline.</p>
+<pre><code class="language-sql">{{code:supabase/migrations/20261126215011_ingestion_matching.sql}}</code></pre>
+        <ul class="notes">
+          <li><b>similarity</b><span>Fonction de l'extension <code>pg_trgm</code> : part des groupes de trois lettres communs aux deux titres, de 0 à 1.</span></li>
+          <li><b>SET search_path = ''</b><span>La fonction n'utilise que des noms complets (<code>public.</code>, <code>extensions.</code>) : personne ne peut la détourner en créant une table du même nom ailleurs.</span></li>
+          <li><b>service_role seulement</b><span>Un visiteur ne peut pas l'appeler pour sonder le catalogue.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="repository">
+        <h3>ingestionRepository.js</h3>
+        <span class="path">meubly-back/repositories/ingestionRepository.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/repositories/ingestionRepository.js}}</code></pre>
+        <ul class="notes">
+          <li><b>must</b><span>supabase-js ne lève jamais d'erreur : <code>must</code> la lève à notre place, une fois pour toutes.</span></li>
+          <li><b>upsertPartnerProduct</b><span>Un <code>furnitureId</code> nul n'est pas envoyé : un rattachement validé par un admin ne serait sinon effacé à la collecte suivante. <code>description</code> et <code>images</code> ne sont pas gardées dans <code>raw_payload</code>.</span></li>
+          <li><b>upsertOffer</b><span>S'appuie sur la clé unique de l'offre : un deuxième passage met à jour la ligne. Le trigger de <code>price_history</code> n'ajoute une ligne que si le prix change.</span></li>
+          <li><b>fillEmptyFields</b><span>Complète un meuble existant sans jamais écraser une valeur.</span></li>
+          <li><b>expireOffers</b><span>D'abord <code>stale</code> vers <code>removed</code> (14 jours), puis <code>active</code> vers <code>stale</code> (3 jours) : une offre ne descend que d'un cran par exécution.</span></li>
+          <li><b>knownPages</b><span>Lit par paquets de 1000, la limite de PostgREST : sans boucle, un gros catalogue serait coupé sans message.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="run">
+        <h3>run.js</h3>
+        <span class="path">meubly-back/ingestion/run.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/ingestion/run.js}}</code></pre>
+        <ul class="notes">
+          <li><b>repo en paramètre</b><span><code>run.js</code> n'importe pas Supabase : il reçoit le dépôt et l'adaptateur. C'est ce qui permet le faux adaptateur du test.</span></li>
+          <li><b>offered</b><span>Deux articles du même marchand sur le même meuble : seul le premier donne une offre, le second est noté dans <code>errors</code>.</span></li>
+          <li><b>statut</b><span>Le seuil de 20 % ne compte que les vraies pannes ; un doublon noté donne <code>partial</code>. Une erreur de lecture du catalogue (blocage, réseau) donne <code>failed</code>, et rien n'est périmé : un blocage ne doit pas vider les offres.</span></li>
+          <li><b>compteurs</b><span><code>created</code> : meubles créés ; <code>updated</code> : offres posées sur un meuble existant.</span></li>
+          <li><b>limite assumée</b><span>Un article sans EAN rattaché à la main par un admin ne reçoit pas encore d'offre : ce sera traité avec l'écran de rapprochement.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="dbtests">
+        <h3>Les tests base</h3>
+        <span class="path">meubly-back/tests/db/ingestion.db.test.js</span>
+        <p>Chaque test crée ses deux marchands ; une marque unique par exécution permet de tout supprimer à la fin. Les EAN sont tirés au hasard avec une clé de contrôle valide, pour ne jamais heurter un meuble existant.</p>
+<pre><code class="language-javascript">{{code:meubly-back/tests/db/ingestion.db.test.js}}</code></pre>
+      </article>
+    </section>
+
     <section id="verifs">
       <h2>Vérifications</h2>
       <div>
         <div class="cmd"><code>npm run test:run</code><span class="chip ok">164 verts · 19 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">87 verts, dont 9 de collecte (4b)</span></div>
         <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
         <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
       </div>
@@ -136,7 +196,8 @@
       <ul class="plain">
         <li><b>Décider sans la base.</b> La logique de rapprochement se teste en quelques millisecondes ; la base ne sert qu'à fournir les réponses.</li>
         <li><b>Jamais de meuble sans EAN.</b> Un rapprochement par le titre reste une proposition.</li>
-        <li><b>Suite :</b> 4b, la migration et l'écriture en base.</li>
+        <li><b>Un blocage ne périme rien.</b> Sans lecture complète, on ne sait pas ce qui a disparu : on garde tout.</li>
+        <li><b>Suite :</b> 4c, la commande <code>npm run ingest</code> et un essai réel sur Connox et Fleux.</li>
       </ul>
     </section>
   </main>
