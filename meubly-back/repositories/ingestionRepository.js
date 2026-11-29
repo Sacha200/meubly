@@ -1,0 +1,290 @@
+// Ecritures de la collecte (phase 3, tache 4) : seul module de l'ingestion a parler a Supabase.
+import { supabase } from "../supabase.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+const PAGE = 1000; // nombre de lignes maximal rendu par PostgREST en une requete
+
+/** supabase-js ne leve pas sur erreur : on leve ici, une seule fois. */
+function must({ data, error }) {
+  if (error) throw error;
+  return data;
+}
+
+const daysBefore = (now, days) => new Date(now.getTime() - days * DAY).toISOString();
+
+export const ingestionRepository = {
+  /** Partenaires actifs qui ont un adaptateur de collecte. */
+  async listActiveAdapterPartners() {
+    return must(
+      await supabase
+        .from("partner")
+        .select("partner_id, name, adapter, adapter_config")
+        .eq("is_active", true)
+        .not("adapter", "is", null)
+    );
+  },
+
+  /** @returns {Promise<number>} ingestion_run_id */
+  async startRun(partnerId) {
+    const run = must(
+      await supabase
+        .from("ingestion_run")
+        .insert({ partner_id: partnerId })
+        .select("ingestion_run_id")
+        .single()
+    );
+    return run.ingestion_run_id;
+  },
+
+  /** Clot l'execution ; seules les 50 premieres erreurs sont gardees, le compteur reste exact. */
+  async finishRun(runId, { status, seen, created, updated, errors }) {
+    must(
+      await supabase
+        .from("ingestion_run")
+        .update({
+          status,
+          finished_at: new Date().toISOString(),
+          seen_count: seen,
+          created_count: created,
+          updated_count: updated,
+          error_count: errors.length,
+          errors: errors.slice(0, 50),
+        })
+        .eq("ingestion_run_id", runId)
+    );
+  },
+
+  /**
+   * Enregistre la fiche marchande. Un furnitureId null ne remplace pas un rattachement existant
+   * (par exemple decide par un admin) : la colonne n'est alors pas envoyee.
+   * @returns {Promise<string>} partner_product_id
+   */
+  async upsertPartnerProduct(partnerId, item, furnitureId) {
+    const row = {
+      partner_id: partnerId,
+      external_id: item.externalId,
+      external_url: item.url,
+      external_title: item.productTitle,
+      raw_payload: { ...item, description: undefined, images: undefined }, // undefined : cle omise en JSON
+      last_seen_at: new Date().toISOString(),
+      ...(furnitureId && { furniture_id: furnitureId }),
+    };
+    const saved = must(
+      await supabase
+        .from("partner_product")
+        .upsert(row, { onConflict: "partner_id,external_id" })
+        .select("partner_product_id")
+        .single()
+    );
+    return saved.partner_product_id;
+  },
+
+  async furnitureByGtin(gtin) {
+    return must(
+      await supabase
+        .from("furniture")
+        .select("furniture_id, product_id")
+        .eq("gtin", gtin)
+        .maybeSingle()
+    );
+  },
+
+  async findSimilar(brand, title) {
+    return must(await supabase.rpc("find_similar_furniture", { p_brand: brand, p_title: title }));
+  },
+
+  /** @returns {Promise<string>} product_id */
+  async createProduct(item) {
+    const product = must(
+      await supabase
+        .from("product")
+        .insert({
+          brand: item.brand,
+          title: item.productTitle,
+          description: item.description,
+          cover_url: item.images[0] ?? null,
+        })
+        .select("product_id")
+        .single()
+    );
+    return product.product_id;
+  },
+
+  /** Cree la variante, ses images et sa categorie racine. @returns {Promise<string>} furniture_id */
+  async createFurniture(item, productId, categoryLabel) {
+    const furniture = must(
+      await supabase
+        .from("furniture")
+        .insert({
+          title: item.variantLabel
+            ? `${item.productTitle} - ${item.variantLabel}`
+            : item.productTitle,
+          description: item.description,
+          cover_url: item.images[0] ?? null,
+          brand: item.brand,
+          gtin: item.gtin,
+          manufacturer_ref: item.manufacturerRef,
+          weight_kg: item.weightKg,
+          attributes: item.attributes,
+          product_id: productId,
+          variant_label: item.variantLabel || null,
+        })
+        .select("furniture_id")
+        .single()
+    );
+    const id = furniture.furniture_id;
+    if (item.images.length) {
+      const images = item.images.map((url, position) => ({
+        furniture_id: id,
+        url,
+        position,
+        is_cover: position === 0,
+        source: "ingestion",
+      }));
+      must(await supabase.from("furniture_image").insert(images));
+    }
+    const category = must(
+      await supabase
+        .from("category")
+        .select("category_id")
+        .eq("label", categoryLabel)
+        .is("parent_id", null)
+        .single()
+    );
+    must(
+      await supabase
+        .from("furniture_category")
+        .insert({ furniture_id: id, category_id: category.category_id })
+    );
+    return id;
+  },
+
+  /** Complete les colonnes vides d'un meuble existant, sans jamais ecraser une valeur. */
+  async fillEmptyFields(furnitureId, item) {
+    const current = must(
+      await supabase
+        .from("furniture")
+        .select("description, cover_url, brand, manufacturer_ref, weight_kg")
+        .eq("furniture_id", furnitureId)
+        .single()
+    );
+    const incoming = {
+      description: item.description,
+      cover_url: item.images[0] ?? null,
+      brand: item.brand,
+      manufacturer_ref: item.manufacturerRef,
+      weight_kg: item.weightKg,
+    };
+    const patch = Object.fromEntries(
+      Object.entries(incoming).filter(([key, value]) => value && !current[key])
+    );
+    if (Object.keys(patch).length) {
+      must(await supabase.from("furniture").update(patch).eq("furniture_id", furnitureId));
+    }
+  },
+
+  /**
+   * Produits des variantes deja rattachees pour cette page chez ce marchand, plus ancienne d'abord.
+   * @returns {Promise<string[]>} product_id distincts
+   */
+  async productIdsForPage(partnerId, pageId) {
+    const rows = must(
+      await supabase
+        .from("partner_product")
+        .select("furniture(product_id)")
+        .eq("partner_id", partnerId)
+        .eq("raw_payload->>pageId", pageId)
+        .not("furniture_id", "is", null)
+        .order("created_at")
+    );
+    return [...new Set(rows.map((row) => row.furniture?.product_id).filter(Boolean))];
+  },
+
+  /** Offre neuve vendue par le marchand lui-meme ; la livraison reste inconnue. */
+  async upsertOffer(furnitureId, partnerId, item, now) {
+    must(
+      await supabase.from("offer").upsert(
+        {
+          furniture_id: furnitureId,
+          partner_id: partnerId,
+          seller_name: null,
+          condition: "new",
+          url_website: item.url,
+          external_title: item.productTitle,
+          price: item.price,
+          availability: item.availability,
+          status: "active",
+          last_seen_at: now.toISOString(),
+        },
+        { onConflict: "furniture_id,partner_id,seller_name,condition" }
+      )
+    );
+  },
+
+  /** Ajoute les rapprochements proposes ; un candidat deja connu (meme refuse) reste tel quel. */
+  async addCandidates(partnerProductId, candidates) {
+    const rows = candidates.map(({ furniture_id, score }) => ({
+      partner_product_id: partnerProductId,
+      furniture_id,
+      score,
+      reason: "titre proche, meme marque",
+    }));
+    must(
+      await supabase
+        .from("match_candidate")
+        .upsert(rows, { onConflict: "partner_product_id,furniture_id", ignoreDuplicates: true })
+    );
+  },
+
+  /** Peremption : stale apres 3 jours sans etre vue, removed apres 14. */
+  async expireOffers(partnerId, now) {
+    must(
+      await supabase
+        .from("offer")
+        .update({ status: "removed" })
+        .eq("partner_id", partnerId)
+        .eq("status", "stale")
+        .lt("last_seen_at", daysBefore(now, 14))
+    );
+    must(
+      await supabase
+        .from("offer")
+        .update({ status: "stale" })
+        .eq("partner_id", partnerId)
+        .eq("status", "active")
+        .lt("last_seen_at", daysBefore(now, 3))
+    );
+  },
+
+  /**
+   * Pages deja lues chez ce marchand, pour que l'adaptateur saute celles qui n'ont pas change.
+   * @returns {Promise<Map<string, { updatedAt: string, gtins: Record<string, string|null> }>>}
+   */
+  async knownPages(partnerId) {
+    const pages = new Map();
+    for (let from = 0; ; from += PAGE) {
+      const rows = must(
+        await supabase
+          .from("partner_product")
+          .select("raw_payload")
+          .eq("partner_id", partnerId)
+          .order("partner_product_id")
+          .range(from, from + PAGE - 1)
+      );
+      for (const { raw_payload: item } of rows) {
+        if (!item?.pageUpdatedAt) continue;
+        const page = pages.get(item.pageId) ?? { updatedAt: item.pageUpdatedAt, gtins: {} };
+        page.gtins[item.externalId] = item.gtin;
+        pages.set(item.pageId, page);
+      }
+      if (rows.length < PAGE) return pages;
+    }
+  },
+
+  /** Les clics de plus de 13 mois sont supprimes. */
+  async purgeOldClicks(now) {
+    const limit = new Date(now);
+    limit.setMonth(limit.getMonth() - 13);
+    must(await supabase.from("click_out").delete().lt("clicked_at", limit.toISOString()));
+  },
+};

@@ -202,7 +202,7 @@ Branche `feat/ingestion-run`.
   - `brands` : `commonBrands([new Set(["hay","muuto"]), new Set(["hay"]), new Set(["muuto","gubi"])])` contient `hay` et `muuto`, pas `gubi` ; `canonicalBrand("Audo Copenhagen") === "audo"`.
   - `categoryMap` : "Suspension PH 5" -> `"Luminaires"` ; "Chaise About A Chair" -> `"Salon"` ; "Table de jardin Palissade" -> `"Jardin et exterieur"` (le jardin prime) ; "Objet inconnu" -> `"Autres"`.
   - `match` : EAN connu -> `attach` ; EAN valide inconnu -> `create` ; sans EAN et un similaire -> `candidate` ; sans EAN et aucun similaire -> `skip` ; `similar` n'est jamais appele quand un EAN existe.
-- [ ] **Step 2 : tests base en echec** (`ingestion.db.test.js`, adaptateur factice rendant des `ScrapedItem`, partenaires crees par `adminClient()`) :
+- [x] **Step 2 : tests base en echec** (`ingestion.db.test.js`, adaptateur factice rendant des `ScrapedItem`, partenaires crees par `adminClient()`) :
   - deux marchands, meme EAN : 1 `furniture`, 1 `product`, 2 offres actives, `cached_nb_offers === 2`, `cached_min_price` = le plus petit prix ;
   - deux variantes d'une meme page : 2 `furniture`, meme `product_id` ;
   - item sans EAN : aucune `furniture` creee, une ligne `partner_product` avec `furniture_id` NULL ;
@@ -212,7 +212,7 @@ Branche `feat/ingestion-run`.
   - Review Focus 3 : adaptateur qui leve `BlockedError` apres 1 item -> statut `failed`, l'offre ancienne (`last_seen_at` il y a 5 jours) reste `active` ;
   - peremption : apres une execution reussie, offre vue il y a 5 jours -> `stale`, vue il y a 15 jours et deja `stale` -> `removed` ;
   - une ligne `ingestion_run` par execution avec `finished_at` et les compteurs.
-- [ ] **Step 3 :** lancer les deux suites, attendu : echec.
+- [x] **Step 3 :** lancer les deux suites, attendu : echec.
 - [ ] **Step 4 :** Ecrire la migration, puis `brands.js`, `categoryMap.js`, `match.js`, `ingestionRepository.js`, `run.js`, `cli.js`.
 - [ ] **Step 5 :** `db reset`, `npm run test:db`, `npm run test:run`. Attendu : vert.
 - [ ] **Step 6 : essai reel local.** Creer en local les partenaires Connox, Fleux (`adapter = 'shopify'`), lancer `npm run ingest -- --all`. Attendu : des produits a plusieurs offres visibles dans Studio (:54323), executions `succeeded`. Noter les compteurs dans la PR.

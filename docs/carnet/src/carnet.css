@@ -39,7 +39,10 @@ body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body)
 }
 @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
 nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
-nav.toc p { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
 nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
 nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
 nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
