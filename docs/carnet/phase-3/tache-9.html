@@ -486,7 +486,9 @@ describe("ecran Flux", () =&gt; {
     const fetchMock = mockNetwork();
     render(FluxView);
     await fireEvent.click(await screen.findByRole("button", { name: /Accepter.*Chaise About/ }));
-    await waitFor(() =&gt; expect(screen.queryByRole("link", { name: "Chaise About A Chair" })).toBeNull());
+    await waitFor(() =&gt;
+      expect(screen.queryByRole("link", { name: "Chaise About A Chair" })).toBeNull()
+    );
     const post = fetchMock.mock.calls.find(([, init]) =&gt; init?.method === "POST");
     expect(post[0]).toBe(`${API_BASE}/admin/match-candidates/1/accept`);
     expect(screen.getByRole("link", { name: "Lampe PC" })).toBeTruthy();
