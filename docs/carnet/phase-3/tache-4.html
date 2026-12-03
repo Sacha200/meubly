@@ -880,8 +880,9 @@ export const ingestionRepository = {
   },
 
   /**
-   * Pages deja lues chez ce marchand, pour que l'adaptateur saute celles qui n'ont pas change.
-   * @returns {Promise&lt;Map&lt;string, { updatedAt: string, gtins: Record&lt;string, string|null&gt; }&gt;&gt;}
+   * Pages deja lues chez ce marchand : l'adaptateur saute celles qui n'ont pas change (updatedAt)
+   * ou relit d'abord les plus anciennes (lastSeenAt).
+   * @returns {Promise&lt;Map&lt;string, { updatedAt: string|null, lastSeenAt: string, gtins: Record&lt;string, string|null&gt; }&gt;&gt;}
    */
   async knownPages(partnerId) {
     const pages = new Map();
@@ -889,14 +890,19 @@ export const ingestionRepository = {
       const rows = must(
         await supabase
           .from("partner_product")
-          .select("raw_payload")
+          .select("raw_payload, last_seen_at")
           .eq("partner_id", partnerId)
           .order("partner_product_id")
           .range(from, from + PAGE - 1)
       );
-      for (const { raw_payload: item } of rows) {
-        if (!item?.pageUpdatedAt) continue;
-        const page = pages.get(item.pageId) ?? { updatedAt: item.pageUpdatedAt, gtins: {} };
+      for (const { raw_payload: item, last_seen_at: lastSeenAt } of rows) {
+        if (!item?.pageId) continue;
+        const page = pages.get(item.pageId) ?? {
+          updatedAt: item.pageUpdatedAt ?? null,
+          lastSeenAt,
+          gtins: {},
+        };
+        if (lastSeenAt &gt; page.lastSeenAt) page.lastSeenAt = lastSeenAt;
         page.gtins[item.externalId] = item.gtin;
         pages.set(item.pageId, page);
       }
@@ -1231,6 +1237,16 @@ describe("collecte (base locale)", () =&gt; {
     );
     expect(status[(await furnitureOf(recent)).furniture_id]).toBe("stale");
     expect(status[oldId]).toBe("removed");
+  });
+
+  it("donne la date de derniere lecture de chaque page, meme sans date de modification", async () =&gt; {
+    const page = item({ pageId: "/fiche-nn/", pageUpdatedAt: null, gtin: ean() });
+    await run(shopA, [page]);
+
+    const known = (await repo.knownPages(shopA.partner_id)).get("/fiche-nn/");
+    expect(known.updatedAt).toBeNull();
+    expect(Date.now() - new Date(known.lastSeenAt).getTime()).toBeLessThan(60_000);
+    expect(known.gtins[page.externalId]).toBe(page.gtin);
   });
 
   it("enregistre chaque execution avec ses compteurs", async () =&gt; {

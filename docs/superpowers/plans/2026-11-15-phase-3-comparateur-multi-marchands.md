@@ -248,7 +248,8 @@ Branche `feat/ingestion-nordicnest`.
   - JSON-LD absent ou illisible : aucun item, pas d'exception ;
   - avec `maxPagesPerRun: 1` et deux fiches dont une connue, seule la fiche jamais vue est lue.
 - [ ] **Step 2 :** lancer, attendu : echec. **Step 3 :** implementer. **Step 4 :** `npm run test:run` vert.
-- [ ] **Step 5 : essai reel local.** Partenaire Nordic Nest en local, `npm run ingest -- --partner "Nordic Nest"`. Attendu : des `furniture` deja crees par les marchands Shopify gagnent une offre Nordic Nest. Compter en SQL les `furniture` a 2 marchands ou plus et le noter dans la PR. Commit, PR.
+- [x] **Step 5 : essai reel local.** Partenaire Nordic Nest en local, `npm run ingest -- --partner "Nordic Nest"`. Attendu : des `furniture` deja crees par les marchands Shopify gagnent une offre Nordic Nest. Compter en SQL les `furniture` a 2 marchands ou plus et le noter dans la PR. Commit, PR.
+  - Fait avec `--brand hay` et `maxPagesPerRun: 8000` : apres 403 fiches (773 variantes), 375 meubles existants gagnent une offre Nordic Nest ; meubles a 2 marchands ou plus : 166 -> 526. Fiches filtrees sur `<image:image>` (les rayons ont la meme forme d'URL) ; fixture a 3 variantes.
 
 ### Task 6: API produits et historique de prix
 

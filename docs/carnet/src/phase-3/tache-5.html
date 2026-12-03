@@ -1,0 +1,154 @@
+<title>Tâche 5, adaptateur Nordic Nest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#site">Ce que montre le site</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#modules">Le code</a></li>
+      <li class="sub"><a href="#nordicnest">nordicnest.js</a></li>
+      <li class="sub"><a href="#repo">knownPages</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#essai">Essai réel</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 5 : l'adaptateur Nordic Nest</h1>
+      <p class="lede">Un troisième marchand, qui n'est pas sur Shopify. Avec lui, les marques communes passent de 13 (Connox et Fleux) à environ 80.</p>
+      <div class="meta">
+        <span class="chip ok">PR #33</span>
+        <span class="chip">feat/ingestion-nordicnest</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p>Nordic Nest n'a pas de catalogue en JSON. Il publie en revanche un <b>plan du site</b> (sitemap) qui liste toutes ses fiches, et chaque fiche contient un bloc <b>JSON-LD</b> : des données structurées destinées aux moteurs de recherche, avec prix, EAN, disponibilité et images de chaque variante. L'adaptateur lit le plan du site pour trouver les fiches, puis le JSON-LD de chaque fiche.</p>
+      <p>Le catalogue est trop grand pour être lu en une fois : 19 541 fiches dans les marques communes, soit environ 11 h à 2 secondes par page. La lecture se fait donc <b>par roulement</b>, 8000 fiches au plus par collecte.</p>
+    </section>
+
+    <section id="site">
+      <h2>Ce que montre le site</h2>
+      <ul class="notes">
+        <li><b>Plan du site</b><span><code>/api/sitemap/fr-fr/sitemapindex.xml</code> renvoie 13 sous-plans. Le premier liste les pages qui ne sont pas des produits (designers, rayons), les 12 autres les fiches.</span></li>
+        <li><b>Fiches et rayons</b><span>Une fiche HAY et un rayon « serviettes HAY » ont la même forme d'adresse : <code>/marques-de-design/hay/&lt;x&gt;/</code>. Seules les fiches ont des balises <code>&lt;image:image&gt;</code> dans le plan du site : c'est le filtre retenu. Sans lui, le premier essai réel lisait 6 pages de rayon sur 6.</span></li>
+        <li><b>JSON-LD</b><span>Un tableau : un objet <code>Product</code> par variante, plus un <code>BreadcrumbList</code> (le fil d'Ariane). Le <code>name</code> vaut « Titre, Variante » ; le dernier élément du fil d'Ariane donne le titre seul.</span></li>
+        <li><b>Prix</b><span>Dans <code>offers.priceSpecification</code> : l'entrée sans <code>priceType</code> est le prix de vente, l'autre le prix barré (jamais repris).</span></li>
+        <li><b>Marques</b><span>375 marques. Les adresses ne suivent pas toujours le nom : &amp;Tradition est sous <code>tradition</code>.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-back/ingestion/adapters/nordicnest.js</code></td><td>Nouveau : l'adaptateur</td></tr>
+            <tr><td><code>meubly-back/ingestion/adapters/index.js</code></td><td>Clé <code>nordicnest</code> au registre, <code>lastSeenAt</code> dans le contrat</td></tr>
+            <tr><td><code>meubly-back/repositories/ingestionRepository.js</code></td><td><code>knownPages</code> rend la date de dernière lecture</td></tr>
+            <tr><td><code>meubly-back/tests/unit/ingestion/nordicnest.test.js</code></td><td>7 tests</td></tr>
+            <tr><td><code>meubly-back/tests/db/ingestion.db.test.js</code></td><td>1 test de plus</td></tr>
+            <tr><td><code>meubly-back/tests/fixtures/ingestion/nordicnest/*</code></td><td>Extraits réels réduits : index, un plan du site, une fiche HAY à 3 variantes</td></tr>
+            <tr><td><code>meubly-back/.prettierignore</code></td><td>Les fixtures HTML ne sont pas reformatées</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="modules">
+      <h2>Le code</h2>
+      <p>Le code ci-dessous est copié automatiquement depuis les fichiers du dépôt.</p>
+
+      <article class="file" id="nordicnest">
+        <h3>nordicnest.js</h3>
+        <span class="path">meubly-back/ingestion/adapters/nordicnest.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/ingestion/adapters/nordicnest.js}}</code></pre>
+        <ul class="notes">
+          <li><b>BRAND_PAGE</b><span>Exactement deux niveaux après <code>/marques-de-design/</code> : la page de la marque elle-même (un seul niveau) est écartée.</span></li>
+          <li><b>productLocs</b><span>Découpe le XML par <code>&lt;url&gt;</code> et garde les entrées qui ont une image. Pas de bibliothèque XML : deux expressions régulières suffisent pour ce format fixe.</span></li>
+          <li><b>jsonLd</b><span>Un bloc illisible est ignoré au lieu de faire échouer la fiche ; <code>[].concat</code> accepte un objet seul ou un tableau.</span></li>
+          <li><b>AVAILABILITY</b><span><code>LimitedAvailability</code> (peu de stock) compte comme en stock. <code>BackOrder</code> (commandable, livraison retardée) donne « unknown », par prudence.</span></li>
+          <li><b>Roulement</b><span>Tri par date de dernière lecture : une fiche jamais lue a la date vide, qui passe avant toutes les autres. Puis <code>slice</code> à <code>maxPagesPerRun</code>.</span></li>
+          <li><b>404 / 410</b><span>Une fiche retirée depuis le plan du site est passée. Toute autre erreur (blocage, panne) arrête la collecte, qui est alors marquée en échec et n'expire aucune offre.</span></li>
+          <li><b>pageUpdatedAt</b><span>Toujours <code>null</code> : les dates du plan du site ne suivent pas les changements de prix, elles ne servent donc pas à sauter une fiche.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="repo">
+        <h3>knownPages (ingestionRepository.js)</h3>
+        <span class="path">meubly-back/repositories/ingestionRepository.js</span>
+        <p>La fonction lit maintenant aussi <code>last_seen_at</code> et garde, par page, la date la plus récente. Elle ne saute plus les pages sans date de modification : ce sont justement toutes celles de Nordic Nest. Pour Shopify rien ne change, le champ est simplement ignoré.</p>
+      </article>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+      <p>Même principe qu'à la tâche 3 : <code>makeCtx</code> sert les fixtures selon l'URL, et <code>override</code> remplace une réponse par un autre texte ou par une erreur.</p>
+<pre><code class="language-javascript">{{code:meubly-back/tests/unit/ingestion/nordicnest.test.js}}</code></pre>
+      <ul class="notes">
+        <li><b>marques</b><span>Le plan du site de test contient un designer, un rayon, une page de marque et un rayon HAY sans image : seules hay, muuto et tradition sortent.</span></li>
+        <li><b>roulement</b><span>La fiche 30x30 est connue, la 50x90 jamais vue : avec une page par collecte, seule la 50x90 est lue.</span></li>
+        <li><b>404 / 500</b><span>Une 404 sur la première fiche laisse passer les 3 variantes de la seconde ; une 500 rejette.</span></li>
+        <li><b>Contrôle</b><span>Inverser le tri ou retirer le cas 404 fait bien échouer le test correspondant.</span></li>
+      </ul>
+    </section>
+
+    <section id="essai">
+      <h2>Essai réel</h2>
+      <p>Nordic Nest ajouté comme marchand dans la base locale, puis <code>npm run ingest -- --partner "Nordic Nest" --brand hay</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mesure (après 19 min)</th><th>Valeur</th></tr></thead>
+          <tbody>
+            <tr><td>Fiches HAY lues</td><td>403, environ 3 s par fiche, aucune erreur</td></tr>
+            <tr><td>Variantes enregistrées</td><td>773</td></tr>
+            <tr><td>Meubles déjà connus (Connox, Fleux) qui gagnent une offre Nordic Nest</td><td>375</td></tr>
+            <tr><td>Meubles vendus par 2 marchands ou plus</td><td>166 avant, 526 après</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>La collecte a continué après ces mesures : elles suffisent à montrer que le rapprochement par EAN marche avec un troisième marchand.</p>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">177 verts · 21 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">88 verts · 10 fichiers</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Vérifier sur le vrai site.</b> Les tests passaient avec des fixtures inventées ; c'est l'essai réel qui a montré que les rayons avaient la même adresse que les fiches.</li>
+        <li><b>Roulement.</b> 8000 fiches par collecte, environ 4 h 30 : chaque fiche est relue en 2,4 jours, avant d'être considérée comme périmée (3 jours). À revoir après la première collecte planifiée (tâche 13).</li>
+        <li><b>Hors périmètre :</b> <code>attributes</code> et poids vides, la disponibilité <code>BackOrder</code> reste « unknown ».</li>
+        <li><b>Suite :</b> tâche 6, l'API produits et l'historique de prix.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>
