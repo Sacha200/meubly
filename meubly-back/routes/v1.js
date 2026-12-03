@@ -9,6 +9,7 @@ import aiRouter from "./v1/ai.js";
 import healthRouter from "./v1/health.js";
 import productsRouter from "./v1/products.js";
 import outRouter from "./v1/out.js";
+import adminIngestionRouter from "./v1/adminIngestion.js";
 
 const router = express.Router();
 
@@ -18,6 +19,7 @@ router.use(usersRouter);
 router.use(furnituresRouter);
 router.use(productsRouter);
 router.use(outRouter);
+router.use(adminIngestionRouter);
 router.use(categoriesRouter);
 router.use(providerRouter);
 router.use(reviewsRouter);

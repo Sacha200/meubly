@@ -79,6 +79,19 @@ export const ingestionRepository = {
     return saved.partner_product_id;
   },
 
+  /** Meuble auquel un admin a deja rattache cette fiche marchande, null sinon. */
+  async linkedFurniture(partnerId, externalId) {
+    const row = must(
+      await supabase
+        .from("partner_product")
+        .select("furniture_id")
+        .eq("partner_id", partnerId)
+        .eq("external_id", externalId)
+        .maybeSingle()
+    );
+    return row?.furniture_id ?? null;
+  },
+
   async furnitureByGtin(gtin) {
     return must(
       await supabase
@@ -285,6 +298,150 @@ export const ingestionRepository = {
       }
       if (rows.length < PAGE) return pages;
     }
+  },
+
+  // --- Supervision admin (tache 8) ---
+
+  /** Dernieres executions, plus recentes d'abord. */
+  async listRuns(limit) {
+    const rows = must(
+      await supabase
+        .from("ingestion_run")
+        .select(
+          "ingestion_run_id, status, started_at, finished_at, seen_count, created_count, updated_count, error_count, errors, partner(name)"
+        )
+        .order("started_at", { ascending: false })
+        .limit(limit)
+    );
+    return rows.map(({ partner, ...run }) => ({ ...run, partner_name: partner?.name ?? null }));
+  },
+
+  /** Partenaires a adaptateur, avec leur derniere execution et leurs offres actives / perimees. */
+  async partnerSummaries() {
+    const partners = must(
+      await supabase
+        .from("partner")
+        .select("partner_id, name, is_active")
+        .not("adapter", "is", null)
+        .order("name")
+    );
+    const countOffers = async (partnerId, status) => {
+      const { count, error } = await supabase
+        .from("offer")
+        .select("offer_id", { count: "exact", head: true })
+        .eq("partner_id", partnerId)
+        .eq("status", status);
+      if (error) throw error;
+      return count ?? 0;
+    };
+    return Promise.all(
+      partners.map(async ({ partner_id, name, is_active }) => {
+        const [lastRun] = must(
+          await supabase
+            .from("ingestion_run")
+            .select("status, started_at")
+            .eq("partner_id", partner_id)
+            .order("started_at", { ascending: false })
+            .limit(1)
+        );
+        return {
+          partner_id,
+          partner_name: name,
+          is_active,
+          last_run_status: lastRun?.status ?? null,
+          last_run_at: lastRun?.started_at ?? null,
+          active_offers: await countOffers(partner_id, "active"),
+          stale_offers: await countOffers(partner_id, "stale"),
+        };
+      })
+    );
+  },
+
+  /** Meubles ranges dans la categorie racine "Autres" (a reclasser). */
+  async uncategorizedCount() {
+    const { count, error } = await supabase
+      .from("furniture_category")
+      .select("furniture_id, category!inner(label, parent_id)", { count: "exact", head: true })
+      .eq("category.label", "Autres")
+      .is("category.parent_id", null);
+    if (error) throw error;
+    return count ?? 0;
+  },
+
+  /** Rapprochements d'un statut, meilleur score d'abord (200 au plus). */
+  async listCandidates(status) {
+    const rows = must(
+      await supabase
+        .from("match_candidate")
+        .select(
+          "match_candidate_id, score, reason, furniture(furniture_id, title, cover_url), partner_product(external_title, external_url, raw_payload, partner(name))"
+        )
+        .eq("status", status)
+        .order("score", { ascending: false })
+        .limit(200)
+    );
+    return rows.map(({ match_candidate_id, score, reason, furniture, partner_product: pp }) => ({
+      match_candidate_id,
+      score: Number(score),
+      reason,
+      partner_name: pp?.partner?.name ?? null,
+      external_title: pp?.external_title ?? null,
+      external_url: pp?.external_url ?? null,
+      price: pp?.raw_payload?.price ?? null,
+      furniture_id: furniture?.furniture_id ?? null,
+      furniture_title: furniture?.title ?? null,
+      furniture_cover_url: furniture?.cover_url ?? null,
+    }));
+  },
+
+  /** Candidat et sa fiche marchande, null s'il est inconnu. */
+  async findCandidate(id) {
+    return must(
+      await supabase
+        .from("match_candidate")
+        .select(
+          "match_candidate_id, status, furniture_id, partner_product(partner_product_id, partner_id, raw_payload, last_seen_at)"
+        )
+        .eq("match_candidate_id", id)
+        .maybeSingle()
+    );
+  },
+
+  /**
+   * Decide un candidat encore en attente. Conditionne sur `pending` : de deux decisions
+   * simultanees, une seule l'emporte. @returns {Promise<boolean>} true si la decision est prise
+   */
+  async decideCandidate(id, status, adminId) {
+    const rows = must(
+      await supabase
+        .from("match_candidate")
+        .update({ status, decided_by: adminId, decided_at: new Date().toISOString() })
+        .eq("match_candidate_id", id)
+        .eq("status", "pending")
+        .select("match_candidate_id")
+    );
+    return rows.length === 1;
+  },
+
+  /** Refuse les autres candidats en attente de la meme fiche marchande. */
+  async rejectOtherCandidates(partnerProductId, keptId, adminId) {
+    must(
+      await supabase
+        .from("match_candidate")
+        .update({ status: "rejected", decided_by: adminId, decided_at: new Date().toISOString() })
+        .eq("partner_product_id", partnerProductId)
+        .eq("status", "pending")
+        .neq("match_candidate_id", keptId)
+    );
+  },
+
+  async linkPartnerProduct(partnerProductId, furnitureId) {
+    must(
+      await supabase
+        .from("partner_product")
+        .update({ furniture_id: furnitureId })
+        .eq("partner_product_id", partnerProductId)
+    );
   },
 
   /** Les clics de plus de 13 mois sont supprimes. */

@@ -311,8 +311,9 @@ Branche `feat/ingestion-admin-api`.
 - `POST /api/v1/admin/match-candidates/:id/accept` : rattache le `partner_product` au meuble, cree l'offre a partir de `raw_payload`, passe le candidat a `accepted` et les autres candidats du meme `partner_product` a `rejected`, renseigne `decided_by` / `decided_at`. Deja decide : 409.
 - `POST /api/v1/admin/match-candidates/:id/reject` : `rejected`. Deja decide : 409.
 
-- [ ] **Step 1 : tests en echec.** Unitaires : 401 sans jeton et 403 pour un compte non admin sur les cinq routes ; 409 sur un candidat deja decide. Base : accepter cree une offre active chez le bon marchand et `cached_nb_offers` augmente de 1 ; refuser ne cree rien.
-- [ ] **Step 2 :** echec. **Step 3 :** implementer. **Step 4 :** suites vertes, matrice. Commit, PR.
+- [x] **Step 1 : tests en echec.** Unitaires : 401 sans jeton et 403 pour un compte non admin sur les cinq routes ; 409 sur un candidat deja decide. Base : accepter cree une offre active chez le bon marchand et `cached_nb_offers` augmente de 1 ; refuser ne cree rien.
+- [x] **Step 2 :** echec. **Step 3 :** implementer. **Step 4 :** suites vertes, matrice. Commit, PR.
+  - Fait : 12 tests unitaires, 5 tests base. Ajout hors plan : `run.js` reprend le rattachement decide par un admin pour un article sans EAN (`linkedFurniture`), sinon l'offre acceptee n'etait plus rafraichie et perimait en 3 jours. Decision conditionnee sur `pending` (deux admins simultanes : un seul l'emporte, l'autre 409). L'offre acceptee prend `last_seen_at` de la fiche. `is_affiliate` etait deja accepte par `/providers`.
 
 ### Task 9: Ecran admin "Flux"
 
