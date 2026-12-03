@@ -15,6 +15,9 @@ export const globalLimiter = rateLimit({
   skip: (req) => req.path === "/health",
 });
 
+/** Clics sortants par IP : freine le gonflement des compteurs de clics. */
+export const outLimiter = rateLimit({ ...common, windowMs: 60 * 1000, limit: 60 });
+
 /** Par utilisateur connecte : a placer apres requireAuth. */
 const perUser = (limit) =>
   rateLimit({ ...common, windowMs: HOUR, limit, keyGenerator: (req) => `user:${req.user.id}` });

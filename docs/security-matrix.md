@@ -26,6 +26,7 @@ Aucun chemin applicatif (UI ou API) ne permet d'attribuer `ADMIN`. Le trigger `h
 | `price_history` | lire (offres actives) | lire (offres actives) | - (ecrit par trigger) |
 | Vue `product_summary` (phase 3) | lire (calculee sur les offres actives) | lire | - (vue en lecture seule) |
 | `click_out`, `ingestion_run`, `partner_product`, `match_candidate` | - | - | - (back en service role uniquement) |
+| Clic sortant `/out/:offerId` | oui, compte un clic anonyme | oui, clic rattache a son compte | idem USER |
 | `profile` | - | lire le sien | lister, consulter |
 | `favorite` | - | lire / ajouter / retirer les siens | - |
 | `review` | lire | lire ; creer / modifier / supprimer le sien | supprimer n'importe quel avis |
@@ -57,6 +58,7 @@ Droits revoques : toute ecriture `anon` ; tout acces `anon` a `profile` et `favo
 | GET | `/health` | - | aucune |
 | GET | `/furnitures`, `/furnitures/:id`, `/furnitures/:id/offers`, `/furnitures/:id/price-history` | - | globale |
 | GET | `/products`, `/products/:id` (phase 3, parametres valides : 400 sinon) | - | globale |
+| GET | `/out/:offerId` (phase 3) : 302 vers `url_website` http(s) d'une offre active, `Referrer-Policy: no-referrer`, insere `click_out` (pas d'IP ni d'agent) | jeton facultatif (`optionalAuth`) | 60 / minute / IP |
 | POST, PATCH, DELETE | `/furnitures[/:id]` | auth + admin | globale |
 | GET | `/categories`, `/categories/:id` | - | globale |
 | POST, PUT, DELETE | `/categories[/:id]` | auth + admin | globale |

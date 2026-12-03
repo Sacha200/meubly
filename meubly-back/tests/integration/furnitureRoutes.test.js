@@ -9,6 +9,7 @@ vi.mock("../../middlewares/authMiddleware.js", () => ({
     req.user = { id: "test-user-id" };
     next();
   },
+  optionalAuth: (req, res, next) => next(),
 }));
 
 // Mock Role Middleware

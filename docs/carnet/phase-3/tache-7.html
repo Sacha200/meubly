@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tâche 7, clic sortant</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : page de documentation sobre, sommaire a gauche sur grand ecran, une colonne sur telephone. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #8a6a1f;
+  --code-bg: #f6f8fa;
+  --ok: #1a7f37;
+  --warn-soft: #fff8e6;
+  --warn: #8a5a00;
+  --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-com: #6e7781; --tk-fn: #8250df;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 3rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3.5rem;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+nav.toc .sub a { padding-left: .9rem; font-size: .82rem; }
+main { min-width: 0; display: grid; gap: 3rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-body); text-wrap: balance; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 1.9rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1rem; font-weight: 600; }
+section { display: grid; gap: .9rem; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .8rem; color: var(--muted); }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+.chip { font-size: .85rem; color: var(--muted); }
+.chip.ok { color: var(--ok); }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); font-weight: 500; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .7rem; max-width: 70ch; }
+ol.steps li::marker { color: var(--muted); }
+ol.steps strong { display: block; font-weight: 500; }
+ol.steps span { color: var(--muted); }
+.file { display: grid; gap: .75rem; padding-top: 1.5rem; }
+.file .path { font: .8rem var(--f-mono); color: var(--muted); }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 1rem 1.1rem; font: .83rem/1.6 var(--f-mono); tab-size: 2; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.notes { display: grid; margin: 0; padding: 0; list-style: none; max-width: 72ch; }
+.notes li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font: 500 .8rem/1.6 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.notes span { color: var(--muted); }
+@media (max-width: 560px) { .notes li { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+.callout { border-radius: 6px; padding: .9rem 1.1rem; display: grid; gap: .4rem; }
+.callout.warn { background: var(--warn-soft); }
+.callout.warn .eyebrow { color: var(--warn); font-weight: 500; }
+.fix { display: grid; gap: .6rem; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.cmd code { overflow-wrap: anywhere; }
+.cmd .chip { white-space: nowrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string, .hljs-regexp { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: var(--tk-fn); }
+.hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
+.back { font-size: .85rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#modules">Le code</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 7 : le clic sortant</h1>
+      <p class="lede">Le bouton « Voir chez le marchand » passe par Prixoli : on compte le clic, puis on redirige vers la fiche du marchand.</p>
+      <div class="meta">
+        <span class="chip ok">PR #35</span>
+        <span class="chip">feat/out-redirect</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p><code>GET /api/v1/out/:offerId</code> répond <b>302</b> (redirection) vers l'adresse de l'offre. Les clics comptés montrent quels marchands et quelles offres intéressent les visiteurs, et serviront de preuve de trafic si un marchand propose un jour de l'affiliation.</p>
+      <ul class="notes">
+        <li><b>400</b><span>Identifiant qui n'est pas un uuid.</span></li>
+        <li><b>404</b><span>Offre absente, périmée, ou dont l'adresse ne commence pas par <code>http://</code> ou <code>https://</code>. Sans ce contrôle, une adresse <code>javascript:</code> en base deviendrait une redirection dangereuse.</span></li>
+        <li><b>Vie privée</b><span>Ni adresse IP ni navigateur enregistrés ; l'utilisateur seulement s'il est connecté. <code>Referrer-Policy: no-referrer</code> : le marchand ne voit pas de quelle page Prixoli on vient.</span></li>
+        <li><b>Limite</b><span>60 clics par minute et par adresse IP, pour freiner le gonflement des compteurs.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-back/routes/v1/out.js</code></td><td>Route, limite, validation</td></tr>
+            <tr><td><code>meubly-back/controllers/outController.js</code></td><td>Redirection 302</td></tr>
+            <tr><td><code>meubly-back/services/outService.js</code></td><td>Contrôle de l'offre et de l'adresse, comptage</td></tr>
+            <tr><td><code>meubly-back/repositories/clickOutRepository.js</code></td><td>Insertion dans <code>click_out</code></td></tr>
+            <tr><td><code>meubly-back/repositories/offerRepository.js</code></td><td><code>findActiveById</code></td></tr>
+            <tr><td><code>meubly-back/middlewares/authMiddleware.js</code></td><td><code>optionalAuth</code></td></tr>
+            <tr><td><code>meubly-back/middlewares/rateLimit.js</code></td><td><code>outLimiter</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="modules">
+      <h2>Le code</h2>
+      <p>Le code ci-dessous est copié automatiquement depuis les fichiers du dépôt.</p>
+      <article class="file">
+        <h3>outService.js</h3>
+        <span class="path">meubly-back/services/outService.js</span>
+<pre><code class="language-javascript">import { offerRepository } from "../repositories/offerRepository.js";
+import { clickOutRepository } from "../repositories/clickOutRepository.js";
+import { httpError } from "../utils/httpError.js";
+
+const WEB_URL = /^https?:\/\//i;
+
+export const outService = {
+  /**
+   * Adresse du marchand pour une offre active, apres avoir compte le clic.
+   * Seules les adresses http(s) sortent : pas de redirection vers javascript: ou autre.
+   * @param {string} offerId
+   * @param {string | null} userId
+   * @returns {Promise&lt;string&gt;}
+   */
+  async resolve(offerId, userId) {
+    const offer = await offerRepository.findActiveById(offerId);
+    if (!offer || !WEB_URL.test(offer.url_website ?? "")) {
+      throw httpError(404, "Offre introuvable");
+    }
+    try {
+      await clickOutRepository.insert({ offerId, userId });
+    } catch (error) {
+      // Un clic perdu vaut mieux qu'un visiteur bloque : on redirige quand meme.
+      console.error("[out] clic non enregistre", error.message);
+    }
+    return offer.url_website;
+  },
+};</code></pre>
+      </article>
+      <article class="file">
+        <h3>authMiddleware.js</h3>
+        <span class="path">meubly-back/middlewares/authMiddleware.js</span>
+<pre><code class="language-javascript">import { supabase } from "../supabase.js";
+
+const UNAUTHENTICATED = { error: "Authentification requise" };
+
+/** Utilisateur du jeton Bearer, null si le header manque ou si Supabase Auth refuse le jeton. */
+async function userFromRequest(req) {
+  const [scheme, token] = (req.headers.authorization || "").split(" ");
+  if (scheme !== "Bearer" || !token) return null;
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser(token);
+  return error || !user ? null : user;
+}
+
+const isBanned = (user) =&gt; Boolean(user.banned_until) &amp;&amp; new Date(user.banned_until) &gt; new Date();
+
+/**
+ * Verifie le jeton Bearer aupres de Supabase Auth et place l'utilisateur dans `req.user`.
+ * - 401 : header absent, schema autre que Bearer, jeton refuse ou expire ;
+ * - 403 : compte bloque (`banned_until` dans le futur), verifie a chaque requete pour qu'un
+ *   blocage prenne effet sans attendre l'expiration du jeton.
+ */
+export const requireAuth = async (req, res, next) =&gt; {
+  try {
+    const user = await userFromRequest(req);
+    if (!user) return res.status(401).json(UNAUTHENTICATED);
+    if (isBanned(user)) return res.status(403).json({ error: "Compte bloque" });
+    req.user = user;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/**
+ * Comme requireAuth, sans jamais refuser : `req.user` est renseigne si le jeton est valide et le
+ * compte non bloque ; sinon (pas de jeton, jeton refuse, Auth injoignable) la requete reste anonyme.
+ */
+export const optionalAuth = async (req, res, next) =&gt; {
+  try {
+    const user = await userFromRequest(req);
+    if (user &amp;&amp; !isBanned(user)) req.user = user;
+  } catch (error) {
+    console.error("[auth] jeton facultatif ignore", error.message);
+  }
+  next();
+};</code></pre>
+        <ul class="notes">
+          <li><b>userFromRequest</b><span>La lecture du jeton est partagée entre <code>requireAuth</code> (qui refuse) et <code>optionalAuth</code> (qui laisse passer). Le comportement de <code>requireAuth</code> ne change pas.</span></li>
+          <li><b>optionalAuth</b><span>Jeton absent, refusé, compte bloqué ou service d'authentification injoignable : le clic est compté comme anonyme, jamais refusé.</span></li>
+        </ul>
+      </article>
+      <article class="file">
+        <h3>out.js</h3>
+        <span class="path">meubly-back/routes/v1/out.js</span>
+<pre><code class="language-javascript">import express from "express";
+import { param } from "express-validator";
+import { outController } from "../../controllers/outController.js";
+import { optionalAuth } from "../../middlewares/authMiddleware.js";
+import { outLimiter } from "../../middlewares/rateLimit.js";
+import { handleValidation, isPgUuid } from "./validation.js";
+
+const router = express.Router();
+
+// Clic vers un marchand : public, compte le clic puis redirige (302).
+router.get(
+  "/out/:offerId",
+  outLimiter,
+  isPgUuid(param("offerId")).withMessage("Identifiant d'offre invalide."),
+  handleValidation,
+  optionalAuth,
+  outController.redirect
+);
+
+export default router;</code></pre>
+      </article>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+<pre><code class="language-javascript">import { describe, it, expect, vi, beforeEach } from "vitest";
+import request from "supertest";
+import { app } from "../../app.js";
+import { offerRepository } from "../../repositories/offerRepository.js";
+import { clickOutRepository } from "../../repositories/clickOutRepository.js";
+
+vi.mock("../../repositories/offerRepository.js");
+vi.mock("../../repositories/clickOutRepository.js");
+
+const OFFER = "a0000000-0000-4000-8000-000000000001";
+const URL_OK = "https://www.connox.fr/products/hay-pouf?variant=1";
+
+describe("GET /api/v1/out/:offerId", () =&gt; {
+  beforeEach(() =&gt; {
+    vi.clearAllMocks();
+    clickOutRepository.insert.mockResolvedValue(undefined);
+  });
+
+  it("redirige vers le marchand (302) sans referer et compte le clic", async () =&gt; {
+    offerRepository.findActiveById.mockResolvedValue({ offer_id: OFFER, url_website: URL_OK });
+    const res = await request(app).get(`/api/v1/out/${OFFER}`);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe(URL_OK);
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(clickOutRepository.insert).toHaveBeenCalledWith({ offerId: OFFER, userId: null });
+  });
+
+  it("refuse un identifiant invalide (400)", async () =&gt; {
+    const res = await request(app).get("/api/v1/out/abc");
+    expect(res.status).toBe(400);
+    expect(offerRepository.findActiveById).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["absente ou non active", null],
+    ["a l'adresse non web", { offer_id: OFFER, url_website: "javascript:alert(1)" }],
+    ["sans adresse", { offer_id: OFFER, url_website: null }],
+  ])("rend 404 pour une offre %s, sans compter de clic", async (_, offer) =&gt; {
+    offerRepository.findActiveById.mockResolvedValue(offer);
+    const res = await request(app).get(`/api/v1/out/${OFFER}`);
+    expect(res.status).toBe(404);
+    expect(clickOutRepository.insert).not.toHaveBeenCalled();
+  });
+
+  it("redirige quand meme si le clic ne peut pas etre enregistre", async () =&gt; {
+    offerRepository.findActiveById.mockResolvedValue({ offer_id: OFFER, url_website: URL_OK });
+    clickOutRepository.insert.mockRejectedValue(new Error("base indisponible"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() =&gt; {});
+    const res = await request(app).get(`/api/v1/out/${OFFER}`);
+    expect(res.status).toBe(302);
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});</code></pre>
+      <ul class="notes">
+        <li><b>Base</b><span><code>tests/db/out.api.db.test.js</code> : un 302 crée exactement une ligne <code>click_out</code> anonyme ; avec le jeton d'un utilisateur de test, <code>user_id</code> est rempli ; une offre périmée donne 404 sans ligne.</span></li>
+        <li><b>Effet de bord</b><span><code>furnitureRoutes.test.js</code> simulait <code>authMiddleware.js</code> sans <code>optionalAuth</code> : le fichier ne se chargeait plus. La simulation a été complétée.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">193 verts · 23 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">98 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Un clic perdu plutôt qu'un visiteur bloqué.</b> Si l'enregistrement échoue, l'erreur est journalisée et la redirection a lieu quand même.</li>
+        <li><b>Suite :</b> tâche 8, l'API de supervision pour l'admin.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

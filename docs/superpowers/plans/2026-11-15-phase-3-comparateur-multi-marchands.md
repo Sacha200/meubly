@@ -289,8 +289,9 @@ Branche `feat/out-redirect`.
 - `outLimiter` dans `rateLimit.js` : 60 requetes par minute et par IP.
 - `offerRepository.findActiveById(offerId): Promise<{ offer_id, url_website } | null>`.
 
-- [ ] **Step 1 : tests en echec.** Unitaires : 400, 404 (les trois cas du Review Focus 4, avec verification que `clickOutRepository.insert` n'est pas appele), 302 avec le bon `Location`. Base : un 302 cree exactement une ligne `click_out` ; avec un jeton d'utilisateur de test, `user_id` est renseigne.
-- [ ] **Step 2 :** echec. **Step 3 :** implementer. **Step 4 :** suites vertes, matrice. Commit, PR.
+- [x] **Step 1 : tests en echec.** Unitaires : 400, 404 (les trois cas du Review Focus 4, avec verification que `clickOutRepository.insert` n'est pas appele), 302 avec le bon `Location`. Base : un 302 cree exactement une ligne `click_out` ; avec un jeton d'utilisateur de test, `user_id` est renseigne.
+- [x] **Step 2 :** echec. **Step 3 :** implementer. **Step 4 :** suites vertes, matrice. Commit, PR.
+  - Fait : 6 tests unitaires, 3 tests base. `optionalAuth` ajoute a `authMiddleware.js` (jeton invalide ou Auth injoignable : requete anonyme). Un echec d'insertion du clic est journalise et la redirection a lieu quand meme.
 
 ### Task 8: API de supervision (admin)
 

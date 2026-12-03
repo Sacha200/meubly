@@ -1,0 +1,120 @@
+<title>Tâche 7, clic sortant</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#modules">Le code</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 7 : le clic sortant</h1>
+      <p class="lede">Le bouton « Voir chez le marchand » passe par Prixoli : on compte le clic, puis on redirige vers la fiche du marchand.</p>
+      <div class="meta">
+        <span class="chip ok">PR #35</span>
+        <span class="chip">feat/out-redirect</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p><code>GET /api/v1/out/:offerId</code> répond <b>302</b> (redirection) vers l'adresse de l'offre. Les clics comptés montrent quels marchands et quelles offres intéressent les visiteurs, et serviront de preuve de trafic si un marchand propose un jour de l'affiliation.</p>
+      <ul class="notes">
+        <li><b>400</b><span>Identifiant qui n'est pas un uuid.</span></li>
+        <li><b>404</b><span>Offre absente, périmée, ou dont l'adresse ne commence pas par <code>http://</code> ou <code>https://</code>. Sans ce contrôle, une adresse <code>javascript:</code> en base deviendrait une redirection dangereuse.</span></li>
+        <li><b>Vie privée</b><span>Ni adresse IP ni navigateur enregistrés ; l'utilisateur seulement s'il est connecté. <code>Referrer-Policy: no-referrer</code> : le marchand ne voit pas de quelle page Prixoli on vient.</span></li>
+        <li><b>Limite</b><span>60 clics par minute et par adresse IP, pour freiner le gonflement des compteurs.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-back/routes/v1/out.js</code></td><td>Route, limite, validation</td></tr>
+            <tr><td><code>meubly-back/controllers/outController.js</code></td><td>Redirection 302</td></tr>
+            <tr><td><code>meubly-back/services/outService.js</code></td><td>Contrôle de l'offre et de l'adresse, comptage</td></tr>
+            <tr><td><code>meubly-back/repositories/clickOutRepository.js</code></td><td>Insertion dans <code>click_out</code></td></tr>
+            <tr><td><code>meubly-back/repositories/offerRepository.js</code></td><td><code>findActiveById</code></td></tr>
+            <tr><td><code>meubly-back/middlewares/authMiddleware.js</code></td><td><code>optionalAuth</code></td></tr>
+            <tr><td><code>meubly-back/middlewares/rateLimit.js</code></td><td><code>outLimiter</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="modules">
+      <h2>Le code</h2>
+      <p>Le code ci-dessous est copié automatiquement depuis les fichiers du dépôt.</p>
+      <article class="file">
+        <h3>outService.js</h3>
+        <span class="path">meubly-back/services/outService.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/services/outService.js}}</code></pre>
+      </article>
+      <article class="file">
+        <h3>authMiddleware.js</h3>
+        <span class="path">meubly-back/middlewares/authMiddleware.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/middlewares/authMiddleware.js}}</code></pre>
+        <ul class="notes">
+          <li><b>userFromRequest</b><span>La lecture du jeton est partagée entre <code>requireAuth</code> (qui refuse) et <code>optionalAuth</code> (qui laisse passer). Le comportement de <code>requireAuth</code> ne change pas.</span></li>
+          <li><b>optionalAuth</b><span>Jeton absent, refusé, compte bloqué ou service d'authentification injoignable : le clic est compté comme anonyme, jamais refusé.</span></li>
+        </ul>
+      </article>
+      <article class="file">
+        <h3>out.js</h3>
+        <span class="path">meubly-back/routes/v1/out.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/routes/v1/out.js}}</code></pre>
+      </article>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+<pre><code class="language-javascript">{{code:meubly-back/tests/unit/outRoute.test.js}}</code></pre>
+      <ul class="notes">
+        <li><b>Base</b><span><code>tests/db/out.api.db.test.js</code> : un 302 crée exactement une ligne <code>click_out</code> anonyme ; avec le jeton d'un utilisateur de test, <code>user_id</code> est rempli ; une offre périmée donne 404 sans ligne.</span></li>
+        <li><b>Effet de bord</b><span><code>furnitureRoutes.test.js</code> simulait <code>authMiddleware.js</code> sans <code>optionalAuth</code> : le fichier ne se chargeait plus. La simulation a été complétée.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">193 verts · 23 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">98 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Un clic perdu plutôt qu'un visiteur bloqué.</b> Si l'enregistrement échoue, l'erreur est journalisée et la redirection a lieu quand même.</li>
+        <li><b>Suite :</b> tâche 8, l'API de supervision pour l'admin.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

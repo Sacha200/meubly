@@ -9,6 +9,22 @@ const COLUMNS = [
 
 export const offerRepository = {
   /**
+   * Offre active et son adresse chez le marchand, null si absente ou non active.
+   * @param {string} offerId
+   * @returns {Promise<{ offer_id: string, url_website: string | null } | null>}
+   */
+  async findActiveById(offerId) {
+    const { data, error } = await supabase
+      .from("offer")
+      .select("offer_id, url_website")
+      .eq("offer_id", offerId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
+  /**
    * Offres actives d'un meuble, de la moins chere a la plus chere livraison comprise ;
    * une offre au total inconnu (livraison non renseignee) passe apres, triee par prix article.
    * @param {string} furnitureId
