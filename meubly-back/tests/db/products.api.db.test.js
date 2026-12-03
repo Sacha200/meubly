@@ -67,7 +67,11 @@ describe("API produits (base locale)", () => {
   it("detaille un produit et ses variantes, la moins chere d'abord", async () => {
     const res = await request(app).get(`/api/v1/products/${CHAISE}`);
     expect(res.status).toBe(200);
-    expect(res.body.product).toMatchObject({ title: "Chaise Demo", designer: "A. Designer" });
+    expect(res.body.product).toMatchObject({
+      title: "Chaise Demo",
+      designer: "A. Designer",
+      category_ids: [],
+    });
     expect(res.body.variants.map((v) => [v.variant_label, v.cached_min_price])).toEqual([
       ["Chene", 299],
       ["Noyer", 349],

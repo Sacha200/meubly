@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/vue";
 import { createRouter, createMemoryHistory } from "vue-router";
 
+// L'en-tete (remplace par un bouchon) importe quand meme le client Supabase.
+vi.mock("../../src/supabase", () => ({
+  supabase: { auth: { getSession: vi.fn(), onAuthStateChange: vi.fn() } },
+}));
 vi.mock("../../src/api/productsApi", () => ({ listProducts: vi.fn() }));
 vi.mock("../../src/api/categoryApi", () => ({ listCategories: vi.fn() }));
 
@@ -30,7 +34,9 @@ async function renderAt(path) {
   });
   await router.push(path);
   await router.isReady();
-  render(ProductListView, { global: { plugins: [router] } });
+  render(ProductListView, {
+    global: { plugins: [router], stubs: { AppHeader: true, AppFooter: true } },
+  });
   return router;
 }
 

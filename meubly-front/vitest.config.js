@@ -8,6 +8,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./tests/setup.js"],
+    // Premier test de chaque fichier : import des vues lent quand la stack Docker tourne.
+    testTimeout: 15000,
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

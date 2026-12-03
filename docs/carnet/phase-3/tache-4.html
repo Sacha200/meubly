@@ -991,24 +991,26 @@ export const ingestionRepository = {
     return count ?? 0;
   },
 
-  /** Rapprochements d'un statut, meilleur score d'abord (200 au plus). */
+  /** Rapprochements d'un statut, meilleur score d'abord (1000 au plus ; l'ecran les regroupe par fiche). */
   async listCandidates(status) {
     const rows = must(
       await supabase
         .from("match_candidate")
         .select(
-          "match_candidate_id, score, reason, furniture(furniture_id, title, cover_url), partner_product(external_title, external_url, raw_payload, partner(name))"
+          "match_candidate_id, score, reason, furniture(furniture_id, title, cover_url), partner_product(partner_product_id, external_title, external_url, raw_payload, partner(name))"
         )
         .eq("status", status)
         .order("score", { ascending: false })
-        .limit(200)
+        .limit(1000)
     );
     return rows.map(({ match_candidate_id, score, reason, furniture, partner_product: pp }) =&gt; ({
       match_candidate_id,
       score: Number(score),
       reason,
+      partner_product_id: pp?.partner_product_id ?? null,
       partner_name: pp?.partner?.name ?? null,
       external_title: pp?.external_title ?? null,
+      variant_label: pp?.raw_payload?.variantLabel || null,
       external_url: pp?.external_url ?? null,
       price: pp?.raw_payload?.price ?? null,
       furniture_id: furniture?.furniture_id ?? null,

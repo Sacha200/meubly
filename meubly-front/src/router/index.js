@@ -34,6 +34,11 @@ const router = createRouter({
       name: "Products",
       component: () => import("../views/ProductListView.vue"),
     },
+    {
+      path: "/produit/:productId",
+      name: "Product",
+      component: () => import("../views/ProductView.vue"),
+    },
 
     // Routes d'administration - Utilisateurs
     {

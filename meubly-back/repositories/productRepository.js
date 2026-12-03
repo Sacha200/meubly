@@ -63,8 +63,16 @@ export const productRepository = {
       .order("position", { referencedTable: "furniture_image", ascending: true });
     if (variantError) throw variantError;
 
+    // Categories deja agregees par la vue ; absente si le produit n'a plus d'offre active.
+    const { data: summary, error: summaryError } = await supabase
+      .from("product_summary")
+      .select("category_ids")
+      .eq("product_id", id)
+      .maybeSingle();
+    if (summaryError) throw summaryError;
+
     return {
-      product,
+      product: { ...product, category_ids: summary?.category_ids ?? [] },
       variants: variants.map(({ furniture_image: images, ...variant }) => ({
         ...variant,
         images: images.map((image) => image.url),

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tâche 11, fiche produit v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : page de documentation sobre, sommaire a gauche sur grand ecran, une colonne sur telephone. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #8a6a1f;
+  --code-bg: #f6f8fa;
+  --ok: #1a7f37;
+  --warn-soft: #fff8e6;
+  --warn: #8a5a00;
+  --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-com: #6e7781; --tk-fn: #8250df;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 3rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3.5rem;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+nav.toc .sub a { padding-left: .9rem; font-size: .82rem; }
+main { min-width: 0; display: grid; gap: 3rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-body); text-wrap: balance; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 1.9rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1rem; font-weight: 600; }
+section { display: grid; gap: .9rem; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .8rem; color: var(--muted); }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+.chip { font-size: .85rem; color: var(--muted); }
+.chip.ok { color: var(--ok); }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); font-weight: 500; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .7rem; max-width: 70ch; }
+ol.steps li::marker { color: var(--muted); }
+ol.steps strong { display: block; font-weight: 500; }
+ol.steps span { color: var(--muted); }
+.file { display: grid; gap: .75rem; padding-top: 1.5rem; }
+.file .path { font: .8rem var(--f-mono); color: var(--muted); }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 1rem 1.1rem; font: .83rem/1.6 var(--f-mono); tab-size: 2; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.notes { display: grid; margin: 0; padding: 0; list-style: none; max-width: 72ch; }
+.notes li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font: 500 .8rem/1.6 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.notes span { color: var(--muted); }
+@media (max-width: 560px) { .notes li { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+.callout { border-radius: 6px; padding: .9rem 1.1rem; display: grid; gap: .4rem; }
+.callout.warn { background: var(--warn-soft); }
+.callout.warn .eyebrow { color: var(--warn); font-weight: 500; }
+.fix { display: grid; gap: .6rem; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.cmd code { overflow-wrap: anywhere; }
+.cmd .chip { white-space: nowrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string, .hljs-regexp { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: var(--tk-fn); }
+.hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
+.back { font-size: .85rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#vue">La page</a></li>
+      <li><a href="#offres">La liste des offres</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 11 : la fiche produit v2</h1>
+      <p class="lede">La page <code>/produit/:id</code> de la maquette v2 : un produit, ses variantes, les offres de chaque marchand, l'historique des prix, la mise en scène IA, les avis, les caractéristiques et des produits proches. On y arrive en cliquant une tuile de <code>/produits</code>.</p>
+      <div class="meta">
+        <span class="chip ok">PR #40</span>
+        <span class="chip">feat/product-page-v2</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Variante</b><span>Celle de <code>?variante=</code>, sinon la moins chère. La changer met l'adresse à jour sans recharger la page, puis recharge offres et historique. Choix dans une liste déroulante qui montre le prix de chaque variante (demande du propriétaire : la table Palissade en compte 17).</span></li>
+        <li><b>Meilleur prix</b><span>Prix de la première offre, nombre d'offres, économie face à l'offre la plus chère, bouton « Voir l'offre ». Sans offre : « Plus d'offre pour le moment », le reste de la fiche s'affiche.</span></li>
+        <li><b>Prix livré</b><span>Quand les frais de livraison sont connus, la comparaison se fait livraison comprise ; sinon « livraison : voir le site ».</span></li>
+        <li><b>Historique</b><span>Graphique SVG fait main, une ligne par marchand, avec un tableau équivalent pour les lecteurs d'écran.</span></li>
+        <li><b>Sections</b><span>Onglets collants : Prix, Historique, Mise en scène IA, Avis, Infos produit.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-front/src/views/ProductView.vue</code></td><td>La page : chargement, variante, sections</td></tr>
+            <tr><td><code>src/components/Product/ProductHero.vue</code></td><td>Images, titre, favori, variante, meilleur prix</td></tr>
+            <tr><td><code>src/components/Product/VariantPicker.vue</code></td><td>Liste déroulante des variantes</td></tr>
+            <tr><td><code>src/components/Product/OfferList.vue</code></td><td>Une ligne par offre, lien vers le clic sortant</td></tr>
+            <tr><td><code>src/components/Product/PriceHistoryChart.vue</code></td><td>Courbes SVG et tableau accessible</td></tr>
+            <tr><td><code>src/components/Product/SpecTable.vue</code>, <code>AiScenePanel.vue</code>, <code>SimilarProducts.vue</code></td><td>Caractéristiques, scène IA, « Dans le même style »</td></tr>
+            <tr><td><code>meubly-back/repositories/productRepository.js</code></td><td>La fiche renvoie aussi <code>category_ids</code></td></tr>
+            <tr><td><code>meubly-front/cypress/e2e/product-v2.cy.js</code></td><td>Parcours liste, fiche, variante, lien d'offre</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="vue">
+      <h2>La page</h2>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;div&gt;
+    &lt;AppHeader /&gt;
+    &lt;main class="mx-auto max-w-6xl px-4 py-8"&gt;
+      &lt;p v-if="loading" class="text-gray-600 dark:text-gray-300"&gt;Chargement…&lt;/p&gt;
+
+      &lt;div v-else-if="error" class="py-16 text-center"&gt;
+        &lt;p class="text-lg text-gray-900 dark:text-white"&gt;{{ error }}&lt;/p&gt;
+        &lt;router-link to="/produits" class="mt-4 inline-block underline"&gt;
+          Voir tous les produits
+        &lt;/router-link&gt;
+      &lt;/div&gt;
+
+      &lt;template v-else-if="data"&gt;
+        &lt;ProductHero
+          :product="data.product"
+          :variants="data.variants"
+          :variant="variant"
+          :offers="offers"
+          :offers-loading="offersLoading"
+          @select-variant="selectVariant"
+        /&gt;
+
+        &lt;nav
+          aria-label="Sections de la fiche"
+          class="sticky top-0 z-10 -mx-4 mt-8 flex gap-6 overflow-x-auto border-b border-gray-200 bg-white px-4 text-sm dark:border-gray-700 dark:bg-neutral-900"
+        &gt;
+          &lt;a
+            v-for="[id, label] in SECTIONS"
+            :key="id"
+            :href="`#${id}`"
+            class="whitespace-nowrap py-3 text-gray-700 no-underline hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-300 dark:hover:text-white"
+            &gt;{{ label }}&lt;/a
+          &gt;
+        &lt;/nav&gt;
+
+        &lt;section id="prix" class="scroll-mt-14 pt-8" aria-labelledby="prix-title"&gt;
+          &lt;h2 id="prix-title" class="mb-4 text-xl font-semibold text-gray-900 dark:text-white"&gt;
+            Comparer les prix
+          &lt;/h2&gt;
+          &lt;p v-if="offersError" role="alert" class="text-sm text-red-700 dark:text-red-400"&gt;
+            {{ offersError }}
+          &lt;/p&gt;
+          &lt;OfferList v-else-if="offers.length" :offers="offers" /&gt;
+          &lt;p v-else-if="!offersLoading" class="text-sm text-gray-600 dark:text-gray-300"&gt;
+            Aucune offre pour cette variante.
+          &lt;/p&gt;
+        &lt;/section&gt;
+
+        &lt;section id="historique" class="scroll-mt-14 pt-10" aria-labelledby="historique-title"&gt;
+          &lt;h2
+            id="historique-title"
+            class="mb-4 text-xl font-semibold text-gray-900 dark:text-white"
+          &gt;
+            Historique des prix
+          &lt;/h2&gt;
+          &lt;PriceHistoryChart :series="history" /&gt;
+        &lt;/section&gt;
+
+        &lt;section v-if="variant" id="scene" class="scroll-mt-14 pt-10" aria-labelledby="scene-title"&gt;
+          &lt;h2 id="scene-title" class="mb-4 text-xl font-semibold text-gray-900 dark:text-white"&gt;
+            Imaginez-le chez vous
+          &lt;/h2&gt;
+          &lt;AiScenePanel :furniture-id="variant.furniture_id" /&gt;
+        &lt;/section&gt;
+
+        &lt;section v-if="variant" id="avis" class="scroll-mt-14 pt-10" aria-label="Avis"&gt;
+          &lt;!-- shortcut: avis par variante, l'API n'agrege pas encore par produit ; a revoir si les avis se dispersent --&gt;
+          &lt;ProductReviews :product-id="variant.furniture_id" /&gt;
+        &lt;/section&gt;
+
+        &lt;section id="infos" class="scroll-mt-14 pt-10" aria-labelledby="infos-title"&gt;
+          &lt;h2 id="infos-title" class="mb-4 text-xl font-semibold text-gray-900 dark:text-white"&gt;
+            Informations produit
+          &lt;/h2&gt;
+          &lt;p
+            v-if="data.product.description"
+            class="mb-4 max-w-prose text-sm leading-relaxed text-gray-700 dark:text-gray-300"
+          &gt;
+            {{ data.product.description }}
+          &lt;/p&gt;
+          &lt;SpecTable :product="data.product" :variant="variant" /&gt;
+        &lt;/section&gt;
+
+        &lt;div class="pt-12"&gt;
+          &lt;SimilarProducts
+            :product-id="data.product.product_id"
+            :category-id="data.product.category_ids?.[0] ?? null"
+          /&gt;
+        &lt;/div&gt;
+      &lt;/template&gt;
+    &lt;/main&gt;
+    &lt;AppFooter /&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import AppHeader from "../components/AppHeader.vue";
+import AppFooter from "../components/AppFooter.vue";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { getPriceHistory, getProduct } from "../api/productsApi";
+import { getFurnitureOffers } from "../api/offersApi";
+import ProductHero from "../components/Product/ProductHero.vue";
+import OfferList from "../components/Product/OfferList.vue";
+import PriceHistoryChart from "../components/Product/PriceHistoryChart.vue";
+import SpecTable from "../components/Product/SpecTable.vue";
+import SimilarProducts from "../components/Product/SimilarProducts.vue";
+import AiScenePanel from "../components/Product/AiScenePanel.vue";
+import ProductReviews from "../components/Detail/ProductReviews.vue";
+
+const SECTIONS = [
+  ["prix", "Prix"],
+  ["historique", "Historique des prix"],
+  ["scene", "Mise en scène IA"],
+  ["avis", "Avis"],
+  ["infos", "Infos produit"],
+];
+
+const route = useRoute();
+const router = useRouter();
+
+const data = ref(null);
+const loading = ref(true);
+const error = ref("");
+const offers = ref([]);
+const offersLoading = ref(false);
+const offersError = ref("");
+const history = ref([]);
+
+/** Variante de `?variante=`, sinon la premiere : l'API les rend de la moins chere a la plus chere. */
+const variant = computed(() =&gt; {
+  const variants = data.value?.variants ?? [];
+  return variants.find((v) =&gt; v.furniture_id === route.query.variante) ?? variants[0] ?? null;
+});
+
+watch(
+  () =&gt; route.params.productId,
+  async (id) =&gt; {
+    loading.value = true;
+    error.value = "";
+    data.value = null;
+    try {
+      data.value = await getProduct(id);
+    } catch (e) {
+      error.value = e.message;
+    } finally {
+      loading.value = false;
+    }
+  },
+  { immediate: true }
+);
+
+watch(
+  () =&gt; variant.value?.furniture_id,
+  async (id) =&gt; {
+    offers.value = [];
+    history.value = [];
+    offersError.value = "";
+    if (!id) return;
+    offersLoading.value = true;
+    const [offerResult, historyResult] = await Promise.allSettled([
+      getFurnitureOffers(id),
+      getPriceHistory(id),
+    ]);
+    // Une reponse d'une variante quittee entre-temps est ignoree.
+    if (variant.value?.furniture_id !== id) return;
+    if (offerResult.status === "fulfilled") offers.value = offerResult.value;
+    else offersError.value = "Les offres n’ont pas pu être chargées.";
+    if (historyResult.status === "fulfilled") history.value = historyResult.value.series;
+    offersLoading.value = false;
+  },
+  { immediate: true }
+);
+
+/** Remplace la variante dans l'URL sans recharger la page (pas d'entree d'historique). */
+const selectVariant = (id) =&gt; router.replace({ query: { ...route.query, variante: id } });
+&lt;/script&gt;</code></pre>
+      <ul class="notes">
+        <li><b>variant</b><span>Calculée depuis l'URL : l'adresse reste la seule source, un lien partagé ouvre la même variante.</span></li>
+        <li><b>Réponse tardive</b><span>Si l'on change de variante pendant un chargement, la réponse de l'ancienne variante est ignorée.</span></li>
+      </ul>
+    </section>
+
+    <section id="offres">
+      <h2>La liste des offres</h2>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;div&gt;
+    &lt;ul
+      class="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700"
+    &gt;
+      &lt;li
+        v-for="(offer, index) in offers"
+        :key="offer.offer_id"
+        class="grid gap-3 p-4 sm:grid-cols-[9rem_1fr_auto_auto] sm:items-center"
+      &gt;
+        &lt;span class="font-semibold text-gray-900 dark:text-white"&gt;{{ offer.partner?.name }}&lt;/span&gt;
+        &lt;div class="min-w-0"&gt;
+          &lt;p class="text-sm text-gray-900 dark:text-gray-100"&gt;{{ offer.external_title }}&lt;/p&gt;
+          &lt;p class="text-xs text-gray-600 dark:text-gray-300"&gt;
+            {{ deliveryText(offer) }} · prix vérifié {{ timeAgo(offer.last_seen_at) }}
+          &lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class="sm:text-right"&gt;
+          &lt;p class="font-semibold tabular-nums text-gray-900 dark:text-white"&gt;
+            {{ formatPrice(comparablePrice(offer)) }}
+            &lt;span
+              v-if="index === 0 &amp;&amp; offers.length &gt; 1"
+              class="ml-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-800"
+              &gt;Meilleur prix&lt;/span
+            &gt;
+          &lt;/p&gt;
+          &lt;p
+            v-if="AVAILABILITY[offer.availability]"
+            class="text-xs text-gray-600 dark:text-gray-300"
+          &gt;
+            {{ AVAILABILITY[offer.availability] }}
+          &lt;/p&gt;
+        &lt;/div&gt;
+        &lt;a
+          :href="outUrl(offer.offer_id)"
+          target="_blank"
+          :rel="offer.partner?.is_affiliate ? 'noopener nofollow sponsored' : 'noopener nofollow'"
+          class="inline-flex items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white no-underline hover:bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:bg-white dark:text-gray-900"
+        &gt;
+          Voir l’offre&lt;span class="sr-only"&gt; chez {{ offer.partner?.name }} (nouvel onglet)&lt;/span&gt;
+        &lt;/a&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p class="mt-3 text-sm text-gray-600 dark:text-gray-300"&gt;
+      Prix relevés chez chaque marchand et classés du moins cher au plus cher. Certains liens
+      peuvent être affiliés : le marchand nous verse alors une commission, sans changer le prix ni
+      l’ordre.
+      &lt;router-link to="/a-propos-des-prix" class="underline"
+        &gt;Comment nous relevons les prix&lt;/router-link
+      &gt;
+    &lt;/p&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { outUrl } from "../../api/productsApi";
+import { comparablePrice, formatPrice, timeAgo } from "./format";
+
+defineProps({
+  /** Offres d'une variante, dans l'ordre de l'API (la moins chere d'abord). */
+  offers: { type: Array, required: true },
+});
+
+const AVAILABILITY = { in_stock: "En stock", out_of_stock: "Épuisé", preorder: "Sur commande" };
+
+function deliveryText(offer) {
+  if (offer.total_price == null) return "livraison : voir le site";
+  return Number(offer.shipping_cost) === 0
+    ? "livraison offerte"
+    : `dont ${formatPrice(offer.shipping_cost)} de livraison`;
+}
+&lt;/script&gt;</code></pre>
+      <ul class="notes">
+        <li><b>rel</b><span><code>noopener nofollow</code>, plus <code>sponsored</code> pour un marchand affilié, comme le demande Google pour les liens rémunérés.</span></li>
+        <li><b>Transparence</b><span>Phrase sous la liste et lien vers la future page « À propos de nos prix » (tâche 12).</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code> (front)<span class="chip ok">98 verts</span></div>
+        <div class="cmd"><code>cypress run --spec product-v2.cy.js</code><span class="chip ok">2/2</span></div>
+        <div class="cmd"><code>npm run test:run</code> + <code>test:db</code> (back)<span class="chip ok">205 + 103</span></div>
+        <div class="cmd">Chrome à 1280 et 375 px, parcours clavier<span class="chip ok">OK</span></div>
+      </div>
+      <p>La vérification à 375 px a montré un défilement horizontal : le bloc image suivait la largeur naturelle de la photo. Corrigé (<code>grid-cols-1</code>, <code>min-w-0</code>). Elle a aussi révélé que l'en-tête et le pied de page manquaient sur <code>/produits</code> (tâche 10) et sur la fiche : ajoutés.</p>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Avis par variante.</b> L'API n'agrège pas encore les avis d'un produit : ils sont rattachés à la variante affichée. À reprendre si les avis se dispersent.</li>
+        <li><b>Historique.</b> Une courbe demande deux relevés chez un même marchand : la fiche affiche pour l'instant « Historique disponible après quelques jours de suivi ».</li>
+        <li><b>Hors tâche :</b> l'en-tête du site déborde à 375 px sur toutes les pages (déjà listé en phase 4) ; certains noms de variantes arrivent en allemand depuis Connox.</li>
+        <li><b>Suite :</b> tâche 12, la marque Prixoli et la page « À propos de nos prix ».</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

@@ -1,79 +1,88 @@
 <template>
-  <main class="mx-auto max-w-6xl px-4 pb-12">
-    <div class="my-6">
-      <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">
-        Meubles de designer comparés
-      </h1>
-      <p class="mt-1 text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
-        <template v-if="!loading && !error">{{ total }} produits</template>
-      </p>
-    </div>
-
-    <CatalogFilters
-      :model-value="filters"
-      :categories="categories"
-      @update:model-value="applyFilters"
-    />
-
-    <div class="mt-6">
-      <p
-        v-if="loading"
-        class="py-12 text-center text-gray-600 dark:text-gray-300"
-        aria-live="polite"
-      >
-        Chargement…
-      </p>
-      <div v-else-if="error" role="alert" class="py-12 text-center">
-        <p class="mb-3 text-gray-800 dark:text-gray-200">
-          Impossible de charger les produits : {{ error }}
+  <div>
+    <AppHeader />
+    <main class="mx-auto max-w-6xl px-4 pb-12">
+      <div class="my-6">
+        <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">
+          Meubles de designer comparés
+        </h1>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
+          <template v-if="!loading && !error">{{ total }} produits</template>
         </p>
+      </div>
+
+      <CatalogFilters
+        :model-value="filters"
+        :categories="categories"
+        @update:model-value="applyFilters"
+      />
+
+      <div class="mt-6">
+        <p
+          v-if="loading"
+          class="py-12 text-center text-gray-600 dark:text-gray-300"
+          aria-live="polite"
+        >
+          Chargement…
+        </p>
+        <div v-else-if="error" role="alert" class="py-12 text-center">
+          <p class="mb-3 text-gray-800 dark:text-gray-200">
+            Impossible de charger les produits : {{ error }}
+          </p>
+          <button
+            type="button"
+            class="rounded-lg bg-gray-900 px-4 py-2 text-white hover:bg-black dark:bg-white dark:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            @click="load"
+          >
+            Réessayer
+          </button>
+        </div>
+        <p
+          v-else-if="items.length === 0"
+          class="py-12 text-center text-gray-600 dark:text-gray-300"
+        >
+          Aucun produit ne correspond
+        </p>
+        <ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <li v-for="product in items" :key="product.product_id" class="flex">
+            <ProductTile :product="product" class="w-full" />
+          </li>
+        </ul>
+      </div>
+
+      <nav
+        v-if="!loading && !error && total > 0"
+        class="mt-8 flex items-center justify-center gap-4"
+        aria-label="Pagination"
+      >
         <button
           type="button"
-          class="rounded-lg bg-gray-900 px-4 py-2 text-white hover:bg-black dark:bg-white dark:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          @click="load"
+          :disabled="page <= 1"
+          class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          @click="goToPage(page - 1)"
         >
-          Réessayer
+          Précédent
         </button>
-      </div>
-      <p v-else-if="items.length === 0" class="py-12 text-center text-gray-600 dark:text-gray-300">
-        Aucun produit ne correspond
-      </p>
-      <ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        <li v-for="product in items" :key="product.product_id" class="flex">
-          <ProductTile :product="product" class="w-full" />
-        </li>
-      </ul>
-    </div>
-
-    <nav
-      v-if="!loading && !error && total > 0"
-      class="mt-8 flex items-center justify-center gap-4"
-      aria-label="Pagination"
-    >
-      <button
-        type="button"
-        :disabled="page <= 1"
-        class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        @click="goToPage(page - 1)"
-      >
-        Précédent
-      </button>
-      <span class="text-sm text-gray-700 tabular-nums dark:text-gray-300"
-        >Page {{ page }} sur {{ lastPage }}</span
-      >
-      <button
-        type="button"
-        :disabled="page >= lastPage"
-        class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        @click="goToPage(page + 1)"
-      >
-        Suivant
-      </button>
-    </nav>
-  </main>
+        <span class="text-sm text-gray-700 tabular-nums dark:text-gray-300"
+          >Page {{ page }} sur {{ lastPage }}</span
+        >
+        <button
+          type="button"
+          :disabled="page >= lastPage"
+          class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          @click="goToPage(page + 1)"
+        >
+          Suivant
+        </button>
+      </nav>
+    </main>
+    <AppFooter />
+  </div>
 </template>
 
 <script setup>
+import AppHeader from "../components/AppHeader.vue";
+import AppFooter from "../components/AppFooter.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import CatalogFilters from "../components/Catalog/CatalogFilters.vue";

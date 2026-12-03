@@ -222,60 +222,94 @@ figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: 
 
         &lt;section aria-labelledby="flux-candidates"&gt;
           &lt;h2 id="flux-candidates" class="text-lg font-semibold text-gray-900 mb-3"&gt;
-            Rapprochements à décider ({{ candidates.length }})
+            Rapprochements à décider ({{ groups.length }} fiches)
           &lt;/h2&gt;
-          &lt;p v-if="candidates.length === 0" class="text-sm text-gray-600"&gt;
+          &lt;p v-if="groups.length === 0" class="text-sm text-gray-600"&gt;
             Aucun rapprochement en attente.
           &lt;/p&gt;
-          &lt;ul v-else class="space-y-3"&gt;
-            &lt;li
-              v-for="candidate in candidates"
-              :key="candidate.match_candidate_id"
-              class="bg-white shadow sm:rounded-md p-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] items-center"
-            &gt;
-              &lt;div&gt;
-                &lt;p class="text-xs text-gray-500"&gt;{{ candidate.partner_name }}&lt;/p&gt;
-                &lt;a
-                  :href="candidate.external_url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-sm text-gray-900 underline"
-                  &gt;{{ candidate.external_title }}&lt;/a
-                &gt;
-                &lt;p class="text-sm text-gray-700"&gt;{{ formatPrice(candidate.price) }}&lt;/p&gt;
-              &lt;/div&gt;
-              &lt;div class="flex items-center gap-3"&gt;
-                &lt;img
-                  v-if="candidate.furniture_cover_url"
-                  :src="candidate.furniture_cover_url"
-                  alt=""
-                  class="w-14 h-14 object-cover rounded"
-                /&gt;
-                &lt;div&gt;
-                  &lt;p class="text-xs text-gray-500"&gt;Meuble proposé · score {{ candidate.score }}&lt;/p&gt;
-                  &lt;p class="text-sm text-gray-900"&gt;{{ candidate.furniture_title }}&lt;/p&gt;
+          &lt;template v-else&gt;
+            &lt;ul class="space-y-3"&gt;
+              &lt;li
+                v-for="group in pagedGroups"
+                :key="group.partner_product_id"
+                class="bg-white shadow sm:rounded-md p-4"
+              &gt;
+                &lt;div class="flex flex-wrap items-start justify-between gap-3"&gt;
+                  &lt;div&gt;
+                    &lt;p class="text-xs text-gray-500"&gt;{{ group.partner_name }}&lt;/p&gt;
+                    &lt;a
+                      :href="group.external_url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-sm text-gray-900 underline"
+                      &gt;{{ group.external_title }}&lt;/a
+                    &gt;
+                    &lt;p class="text-sm text-gray-700"&gt;
+                      &lt;span v-if="group.variant_label"&gt;{{ group.variant_label }} · &lt;/span
+                      &gt;{{ formatPrice(group.price) }}
+                    &lt;/p&gt;
+                  &lt;/div&gt;
+                  &lt;button
+                    type="button"
+                    :disabled="busyId === group.partner_product_id"
+                    class="px-3 py-1.5 rounded-md bg-gray-200 text-gray-800 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                    @click="rejectAll(group)"
+                  &gt;
+                    Aucune ne correspond &lt;span class="sr-only"&gt;{{ group.external_title }}&lt;/span&gt;
+                  &lt;/button&gt;
                 &lt;/div&gt;
-              &lt;/div&gt;
-              &lt;div class="flex gap-2 justify-end"&gt;
-                &lt;button
-                  type="button"
-                  :disabled="busyId === candidate.match_candidate_id"
-                  class="px-3 py-1.5 rounded-md text-white bg-primary-500 hover:opacity-90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                  @click="decide(candidate, 'accept')"
-                &gt;
-                  Accepter &lt;span class="sr-only"&gt;{{ candidate.external_title }}&lt;/span&gt;
-                &lt;/button&gt;
-                &lt;button
-                  type="button"
-                  :disabled="busyId === candidate.match_candidate_id"
-                  class="px-3 py-1.5 rounded-md bg-gray-200 text-gray-800 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
-                  @click="decide(candidate, 'reject')"
-                &gt;
-                  Refuser &lt;span class="sr-only"&gt;{{ candidate.external_title }}&lt;/span&gt;
-                &lt;/button&gt;
-              &lt;/div&gt;
-            &lt;/li&gt;
-          &lt;/ul&gt;
+                &lt;ul class="mt-3 divide-y divide-gray-100 border-t border-gray-100"&gt;
+                  &lt;li
+                    v-for="candidate in group.proposals"
+                    :key="candidate.match_candidate_id"
+                    class="flex items-center gap-3 py-2"
+                  &gt;
+                    &lt;img
+                      v-if="candidate.furniture_cover_url"
+                      :src="candidate.furniture_cover_url"
+                      alt=""
+                      class="w-12 h-12 object-cover rounded"
+                    /&gt;
+                    &lt;div class="flex-1"&gt;
+                      &lt;p class="text-sm text-gray-900"&gt;{{ candidate.furniture_title }}&lt;/p&gt;
+                      &lt;p class="text-xs text-gray-500"&gt;score {{ candidate.score }}&lt;/p&gt;
+                    &lt;/div&gt;
+                    &lt;button
+                      type="button"
+                      :disabled="busyId === group.partner_product_id"
+                      class="px-3 py-1.5 rounded-md text-white bg-primary-500 hover:opacity-90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                      @click="accept(group, candidate)"
+                    &gt;
+                      Accepter &lt;span class="sr-only"&gt;{{ candidate.furniture_title }}&lt;/span&gt;
+                    &lt;/button&gt;
+                  &lt;/li&gt;
+                &lt;/ul&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+            &lt;nav
+              v-if="pageCount &gt; 1"
+              aria-label="Pagination des rapprochements"
+              class="mt-4 flex items-center justify-center gap-4 text-sm"
+            &gt;
+              &lt;button
+                type="button"
+                :disabled="page === 1"
+                class="px-3 py-1.5 rounded-md border border-gray-300 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                @click="page--"
+              &gt;
+                Fiches précédentes
+              &lt;/button&gt;
+              &lt;span class="tabular-nums"&gt;Page {{ page }} sur {{ pageCount }}&lt;/span&gt;
+              &lt;button
+                type="button"
+                :disabled="page === pageCount"
+                class="px-3 py-1.5 rounded-md border border-gray-300 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                @click="page++"
+              &gt;
+                Fiches suivantes
+              &lt;/button&gt;
+            &lt;/nav&gt;
+          &lt;/template&gt;
         &lt;/section&gt;
 
         &lt;section aria-labelledby="flux-runs"&gt;
@@ -307,7 +341,7 @@ figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: 
 &lt;/template&gt;
 
 &lt;script setup&gt;
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import {
   acceptMatchCandidate,
   getIngestionSummary,
@@ -358,22 +392,58 @@ onMounted(async () =&gt; {
   }
 });
 
-/** Accepte ou refuse ; la ligne ne disparait qu'apres la reponse du back. */
-async function decide(candidate, action) {
+const PAGE_SIZE = 10;
+const page = ref(1);
+
+/** Une entree par fiche marchande ; l'API renvoie une ligne par meuble propose. */
+const groups = computed(() =&gt; {
+  const byProduct = new Map();
+  for (const candidate of candidates.value) {
+    const key = candidate.partner_product_id;
+    if (!byProduct.has(key)) byProduct.set(key, { ...candidate, proposals: [] });
+    byProduct.get(key).proposals.push(candidate);
+  }
+  return [...byProduct.values()];
+});
+const pageCount = computed(() =&gt; Math.max(1, Math.ceil(groups.value.length / PAGE_SIZE)));
+const pagedGroups = computed(() =&gt; {
+  const current = Math.min(page.value, pageCount.value);
+  return groups.value.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+});
+
+/** Retire la fiche une fois le back a jour ; reste sur une page existante. */
+function dropGroup(group) {
+  candidates.value = candidates.value.filter(
+    (c) =&gt; c.partner_product_id !== group.partner_product_id
+  );
+  page.value = Math.min(page.value, pageCount.value);
+}
+
+/** Lance `work` ; la fiche ne disparait qu'apres la reponse du back. */
+async function decideGroup(group, work) {
   errorMessage.value = "";
-  busyId.value = candidate.match_candidate_id;
+  busyId.value = group.partner_product_id;
   try {
-    const call = action === "accept" ? acceptMatchCandidate : rejectMatchCandidate;
-    await call(candidate.match_candidate_id);
-    candidates.value = candidates.value.filter(
-      (c) =&gt; c.match_candidate_id !== candidate.match_candidate_id
-    );
+    await work();
+    dropGroup(group);
   } catch (error) {
-    errorMessage.value = `${candidate.external_title} : ${error.message}`;
+    errorMessage.value = `${group.external_title} : ${error.message}`;
   } finally {
     busyId.value = null;
   }
 }
+
+// Le back refuse lui-meme les autres propositions de la fiche acceptee.
+const accept = (group, candidate) =&gt;
+  decideGroup(group, () =&gt; acceptMatchCandidate(candidate.match_candidate_id));
+
+// Sequentiel : un echec s'arrete, la fiche reste et les propositions restantes aussi.
+const rejectAll = (group) =&gt;
+  decideGroup(group, async () =&gt; {
+    for (const candidate of group.proposals) {
+      await rejectMatchCandidate(candidate.match_candidate_id);
+    }
+  });
 &lt;/script&gt;</code></pre>
       <ul class="notes">
         <li><b>Accessibilité</b><span>Boutons nommés avec le titre de l'article (texte réservé aux lecteurs d'écran), tableau avec légende, messages d'erreur en <code>role="alert"</code>, image décorative sans texte alternatif car le titre suit.</span></li>
@@ -397,29 +467,27 @@ const { default: FluxView } = await import("../../src/views/Admin/flux/listView.
 
 const ok = (body, status = 200) =&gt; ({ ok: true, status, json: async () =&gt; body });
 
+/** Proposition `n` pour la fiche `pp` ; les champs de la fiche sont repetes, comme dans l'API. */
+const candidate = (id, pp, fields = {}) =&gt; ({
+  match_candidate_id: id,
+  score: 0.8,
+  partner_product_id: pp,
+  partner_name: "Connox",
+  external_title: "About A Chair AAC 22",
+  variant_label: "Noir",
+  external_url: `https://www.connox.fr/${pp}`,
+  price: 369,
+  furniture_id: `f${id}`,
+  furniture_title: `Meuble propose ${id}`,
+  furniture_cover_url: null,
+  ...fields,
+});
+
+// Deux fiches : AAC 22 noir (2 propositions) et Lampe PC (1 proposition).
 const CANDIDATES = [
-  {
-    match_candidate_id: 1,
-    score: 0.82,
-    partner_name: "Nordic Nest",
-    external_title: "Chaise About A Chair",
-    external_url: "https://www.nordicnest.fr/x/",
-    price: 199,
-    furniture_id: "f1",
-    furniture_title: "About A Chair AAC 22",
-    furniture_cover_url: "https://img.test/1.jpg",
-  },
-  {
-    match_candidate_id: 2,
-    score: 0.71,
-    partner_name: "Fleux",
-    external_title: "Lampe PC",
-    external_url: "https://www.fleux.com/y",
-    price: 89,
-    furniture_id: "f2",
-    furniture_title: "PC Portable",
-    furniture_cover_url: null,
-  },
+  candidate(1, "pp1", { score: 0.86 }),
+  candidate(2, "pp1", { score: 0.75 }),
+  candidate(3, "pp2", { external_title: "Lampe PC", variant_label: null, partner_name: "Fleux" }),
 ];
 
 beforeEach(() =&gt; {
@@ -449,7 +517,7 @@ describe("ingestionAdminApi", () =&gt; {
 
 describe("ecran Flux", () =&gt; {
   /** Reseau simule : resume, executions, candidats ; `decision` repond aux POST. */
-  function mockNetwork(decision = ok(null, 204)) {
+  function mockNetwork({ candidates = CANDIDATES, decision = ok(null, 204) } = {}) {
     return vi.spyOn(global, "fetch").mockImplementation(async (url, init = {}) =&gt; {
       if (init.method === "POST") return decision;
       if (url.includes("ingestion-summary")) {
@@ -469,44 +537,80 @@ describe("ecran Flux", () =&gt; {
         });
       }
       if (url.includes("ingestion-runs")) return ok([]);
-      return ok(CANDIDATES);
+      return ok(candidates);
     });
   }
 
-  it("affiche le resume et une ligne par candidat", async () =&gt; {
+  const posts = (fetchMock) =&gt;
+    fetchMock.mock.calls.filter(([, init]) =&gt; init?.method === "POST").map(([url]) =&gt; url);
+
+  it("regroupe les propositions par fiche marchande, variante affichee", async () =&gt; {
     mockNetwork();
     render(FluxView);
-    expect(await screen.findByRole("link", { name: "Chaise About A Chair" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lampe PC" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /Accepter/ })).toHaveLength(2);
+    expect(
+      await screen.findByRole("heading", { name: /Rapprochements à décider \(2 fiches\)/ })
+    ).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /About A Chair AAC 22/ })).toHaveLength(1);
+    expect(screen.getByText(/^Noir/)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Accepter/ })).toHaveLength(3);
     expect(screen.getByText(/12 meubles sans catégorie/)).toBeTruthy();
   });
 
-  it("Accepter appelle l'API puis retire la ligne", async () =&gt; {
+  it("Accepter une proposition retire toute la fiche", async () =&gt; {
     const fetchMock = mockNetwork();
     render(FluxView);
-    await fireEvent.click(await screen.findByRole("button", { name: /Accepter.*Chaise About/ }));
+    await fireEvent.click(await screen.findByRole("button", { name: /Accepter Meuble propose 1/ }));
     await waitFor(() =&gt;
-      expect(screen.queryByRole("link", { name: "Chaise About A Chair" })).toBeNull()
+      expect(screen.queryByRole("link", { name: /About A Chair AAC 22/ })).toBeNull()
     );
-    const post = fetchMock.mock.calls.find(([, init]) =&gt; init?.method === "POST");
-    expect(post[0]).toBe(`${API_BASE}/admin/match-candidates/1/accept`);
+    expect(posts(fetchMock)).toEqual([`${API_BASE}/admin/match-candidates/1/accept`]);
     expect(screen.getByRole("link", { name: "Lampe PC" })).toBeTruthy();
   });
 
-  it("une erreur d'API affiche un message et laisse la ligne", async () =&gt; {
+  it("Aucune ne correspond refuse toutes les propositions de la fiche", async () =&gt; {
+    const fetchMock = mockNetwork();
+    render(FluxView);
+    await fireEvent.click(
+      await screen.findByRole("button", { name: /Aucune ne correspond.*About A Chair AAC 22/ })
+    );
+    await waitFor(() =&gt;
+      expect(screen.queryByRole("link", { name: /About A Chair AAC 22/ })).toBeNull()
+    );
+    expect(posts(fetchMock)).toEqual([
+      `${API_BASE}/admin/match-candidates/1/reject`,
+      `${API_BASE}/admin/match-candidates/2/reject`,
+    ]);
+  });
+
+  it("une erreur d'API affiche un message et laisse la fiche", async () =&gt; {
     mockNetwork({
-      ok: false,
-      status: 409,
-      json: async () =&gt; ({ error: "Rapprochement deja decide" }),
+      decision: {
+        ok: false,
+        status: 409,
+        json: async () =&gt; ({ error: "Rapprochement deja decide" }),
+      },
     });
     render(FluxView);
-    await fireEvent.click(await screen.findByRole("button", { name: /Refuser.*Lampe PC/ }));
+    await fireEvent.click(await screen.findByRole("button", { name: /Accepter Meuble propose 3/ }));
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
       expect.stringContaining("Rapprochement deja decide")
     );
     expect(screen.getByRole("link", { name: "Lampe PC" })).toBeTruthy();
+  });
+
+  it("pagine les fiches par 10", async () =&gt; {
+    const many = Array.from({ length: 12 }, (_, i) =&gt;
+      candidate(i + 1, `pp${i + 1}`, { external_title: `Fiche ${i + 1}` })
+    );
+    mockNetwork({ candidates: many });
+    render(FluxView);
+    await screen.findByRole("link", { name: "Fiche 1" });
+    expect(screen.getAllByRole("link", { name: /^Fiche/ })).toHaveLength(10);
+    await fireEvent.click(screen.getByRole("button", { name: "Fiches suivantes" }));
+    expect(
+      screen.getAllByRole("link", { name: /^Fiche/ }).map((a) =&gt; a.textContent.trim())
+    ).toEqual(["Fiche 11", "Fiche 12"]);
   });
 });</code></pre>
       <ul class="notes">
