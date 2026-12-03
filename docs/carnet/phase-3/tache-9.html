@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tâche 9, écran admin Flux</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : page de documentation sobre, sommaire a gauche sur grand ecran, une colonne sur telephone. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #8a6a1f;
+  --code-bg: #f6f8fa;
+  --ok: #1a7f37;
+  --warn-soft: #fff8e6;
+  --warn: #8a5a00;
+  --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-com: #6e7781; --tk-fn: #8250df;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 3rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3.5rem;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+nav.toc .sub a { padding-left: .9rem; font-size: .82rem; }
+main { min-width: 0; display: grid; gap: 3rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-body); text-wrap: balance; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 1.9rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1rem; font-weight: 600; }
+section { display: grid; gap: .9rem; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .8rem; color: var(--muted); }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+.chip { font-size: .85rem; color: var(--muted); }
+.chip.ok { color: var(--ok); }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); font-weight: 500; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .7rem; max-width: 70ch; }
+ol.steps li::marker { color: var(--muted); }
+ol.steps strong { display: block; font-weight: 500; }
+ol.steps span { color: var(--muted); }
+.file { display: grid; gap: .75rem; padding-top: 1.5rem; }
+.file .path { font: .8rem var(--f-mono); color: var(--muted); }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 1rem 1.1rem; font: .83rem/1.6 var(--f-mono); tab-size: 2; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.notes { display: grid; margin: 0; padding: 0; list-style: none; max-width: 72ch; }
+.notes li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font: 500 .8rem/1.6 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.notes span { color: var(--muted); }
+@media (max-width: 560px) { .notes li { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+.callout { border-radius: 6px; padding: .9rem 1.1rem; display: grid; gap: .4rem; }
+.callout.warn { background: var(--warn-soft); }
+.callout.warn .eyebrow { color: var(--warn); font-weight: 500; }
+.fix { display: grid; gap: .6rem; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.cmd code { overflow-wrap: anywhere; }
+.cmd .chip { white-space: nowrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string, .hljs-regexp { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: var(--tk-fn); }
+.hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
+.back { font-size: .85rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#vue">La vue</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 9 : l'écran admin « Flux »</h1>
+      <p class="lede">Une page d'admin, <code>/admin/flux</code>, pour voir l'état de la collecte et décider les rapprochements sans passer par la base.</p>
+      <div class="meta">
+        <span class="chip ok">PR #37</span>
+        <span class="chip">feat/admin-flux</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Marchands</b><span>Un tableau : dernière collecte, statut (réussie, partielle, échouée), offres actives et périmées. Au-dessus, le nombre de meubles rangés dans « Autres ».</span></li>
+        <li><b>Rapprochements</b><span>Pour chaque candidat : l'article du marchand (lien, prix), le meuble proposé (image, titre, score), et les boutons Accepter / Refuser. La ligne ne disparaît qu'une fois la décision enregistrée ; en cas d'erreur, un message s'affiche et la ligne reste.</span></li>
+        <li><b>Dernières collectes</b><span>Les 50 dernières, avec leurs erreurs dépliables.</span></li>
+        <li><b>Lien affilié</b><span>Nouvelle case dans le formulaire des partenaires. L'API front n'envoyait pas ce champ au back : corrigé au passage.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-front/src/api/ingestionAdminApi.js</code></td><td>Les 5 appels aux routes admin</td></tr>
+            <tr><td><code>meubly-front/src/views/Admin/flux/listView.vue</code></td><td>L'écran</td></tr>
+            <tr><td><code>src/router/index.js</code>, <code>src/components/AppHeader.vue</code></td><td>Route réservée aux admins, lien « Flux » dans le menu</td></tr>
+            <tr><td><code>src/views/Admin/provider/ProviderForm.vue</code>, <code>src/api/providersApi.js</code></td><td>Case « Lien affilié »</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="vue">
+      <h2>La vue</h2>
+      <p>Le code ci-dessous est copié automatiquement depuis les fichiers du dépôt.</p>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;div class="min-h-screen bg-gray-50"&gt;
+    &lt;div class="bg-white shadow-sm border-b"&gt;
+      &lt;div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6"&gt;
+        &lt;h1 class="text-2xl font-bold text-gray-900"&gt;Flux&lt;/h1&gt;
+        &lt;p class="mt-1 text-sm text-gray-500"&gt;
+          Collecte des catalogues marchands et rapprochements à décider.
+        &lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10"&gt;
+      &lt;p v-if="errorMessage" role="alert" class="text-sm text-red-700"&gt;{{ errorMessage }}&lt;/p&gt;
+      &lt;p v-if="loading" class="py-12 text-center text-gray-500" aria-live="polite"&gt;Chargement...&lt;/p&gt;
+
+      &lt;template v-else&gt;
+        &lt;section aria-labelledby="flux-partners"&gt;
+          &lt;h2 id="flux-partners" class="text-lg font-semibold text-gray-900 mb-3"&gt;Marchands&lt;/h2&gt;
+          &lt;p class="mb-3 text-sm text-gray-700"&gt;
+            {{ uncategorizedCount }} meubles sans catégorie (rangés dans « Autres »).
+          &lt;/p&gt;
+          &lt;div class="bg-white shadow sm:rounded-md overflow-x-auto"&gt;
+            &lt;table class="min-w-full divide-y divide-gray-200 text-sm"&gt;
+              &lt;caption class="sr-only"&gt;
+                État de la collecte par marchand
+              &lt;/caption&gt;
+              &lt;thead class="bg-gray-50 text-left text-xs font-medium text-gray-600"&gt;
+                &lt;tr&gt;
+                  &lt;th scope="col" class="px-4 py-3"&gt;Marchand&lt;/th&gt;
+                  &lt;th scope="col" class="px-4 py-3"&gt;Dernière collecte&lt;/th&gt;
+                  &lt;th scope="col" class="px-4 py-3"&gt;Statut&lt;/th&gt;
+                  &lt;th scope="col" class="px-4 py-3 text-right"&gt;Offres actives&lt;/th&gt;
+                  &lt;th scope="col" class="px-4 py-3 text-right"&gt;Offres périmées&lt;/th&gt;
+                &lt;/tr&gt;
+              &lt;/thead&gt;
+              &lt;tbody class="divide-y divide-gray-200"&gt;
+                &lt;tr v-for="partner in partners" :key="partner.partner_id"&gt;
+                  &lt;td class="px-4 py-3 text-gray-900"&gt;
+                    {{ partner.partner_name }}
+                    &lt;span v-if="!partner.is_active" class="text-gray-500"&gt;(inactif)&lt;/span&gt;
+                  &lt;/td&gt;
+                  &lt;td class="px-4 py-3 text-gray-700"&gt;{{ formatDate(partner.last_run_at) }}&lt;/td&gt;
+                  &lt;td class="px-4 py-3" :class="statusClass(partner.last_run_status)"&gt;
+                    {{ statusLabel(partner.last_run_status) }}
+                  &lt;/td&gt;
+                  &lt;td class="px-4 py-3 text-right"&gt;{{ partner.active_offers }}&lt;/td&gt;
+                  &lt;td class="px-4 py-3 text-right"&gt;{{ partner.stale_offers }}&lt;/td&gt;
+                &lt;/tr&gt;
+              &lt;/tbody&gt;
+            &lt;/table&gt;
+          &lt;/div&gt;
+        &lt;/section&gt;
+
+        &lt;section aria-labelledby="flux-candidates"&gt;
+          &lt;h2 id="flux-candidates" class="text-lg font-semibold text-gray-900 mb-3"&gt;
+            Rapprochements à décider ({{ candidates.length }})
+          &lt;/h2&gt;
+          &lt;p v-if="candidates.length === 0" class="text-sm text-gray-600"&gt;
+            Aucun rapprochement en attente.
+          &lt;/p&gt;
+          &lt;ul v-else class="space-y-3"&gt;
+            &lt;li
+              v-for="candidate in candidates"
+              :key="candidate.match_candidate_id"
+              class="bg-white shadow sm:rounded-md p-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] items-center"
+            &gt;
+              &lt;div&gt;
+                &lt;p class="text-xs text-gray-500"&gt;{{ candidate.partner_name }}&lt;/p&gt;
+                &lt;a
+                  :href="candidate.external_url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-sm text-gray-900 underline"
+                  &gt;{{ candidate.external_title }}&lt;/a
+                &gt;
+                &lt;p class="text-sm text-gray-700"&gt;{{ formatPrice(candidate.price) }}&lt;/p&gt;
+              &lt;/div&gt;
+              &lt;div class="flex items-center gap-3"&gt;
+                &lt;img
+                  v-if="candidate.furniture_cover_url"
+                  :src="candidate.furniture_cover_url"
+                  alt=""
+                  class="w-14 h-14 object-cover rounded"
+                /&gt;
+                &lt;div&gt;
+                  &lt;p class="text-xs text-gray-500"&gt;Meuble proposé · score {{ candidate.score }}&lt;/p&gt;
+                  &lt;p class="text-sm text-gray-900"&gt;{{ candidate.furniture_title }}&lt;/p&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+              &lt;div class="flex gap-2 justify-end"&gt;
+                &lt;button
+                  type="button"
+                  :disabled="busyId === candidate.match_candidate_id"
+                  class="px-3 py-1.5 rounded-md text-white bg-primary-500 hover:opacity-90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                  @click="decide(candidate, 'accept')"
+                &gt;
+                  Accepter &lt;span class="sr-only"&gt;{{ candidate.external_title }}&lt;/span&gt;
+                &lt;/button&gt;
+                &lt;button
+                  type="button"
+                  :disabled="busyId === candidate.match_candidate_id"
+                  class="px-3 py-1.5 rounded-md bg-gray-200 text-gray-800 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                  @click="decide(candidate, 'reject')"
+                &gt;
+                  Refuser &lt;span class="sr-only"&gt;{{ candidate.external_title }}&lt;/span&gt;
+                &lt;/button&gt;
+              &lt;/div&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/section&gt;
+
+        &lt;section aria-labelledby="flux-runs"&gt;
+          &lt;h2 id="flux-runs" class="text-lg font-semibold text-gray-900 mb-3"&gt;
+            Dernières collectes
+          &lt;/h2&gt;
+          &lt;ul class="bg-white shadow sm:rounded-md divide-y divide-gray-200 text-sm"&gt;
+            &lt;li v-for="run in runs" :key="run.ingestion_run_id" class="px-4 py-3"&gt;
+              &lt;details&gt;
+                &lt;summary class="cursor-pointer"&gt;
+                  {{ run.partner_name }} · {{ formatDate(run.started_at) }} ·
+                  &lt;span :class="statusClass(run.status)"&gt;{{ statusLabel(run.status) }}&lt;/span&gt;
+                  · {{ run.seen_count }} vus, {{ run.created_count }} créés,
+                  {{ run.updated_count }} mis à jour, {{ run.error_count }} erreurs
+                &lt;/summary&gt;
+                &lt;ul v-if="run.errors?.length" class="mt-2 ml-4 list-disc text-gray-700"&gt;
+                  &lt;li v-for="(error, i) in run.errors" :key="i"&gt;
+                    {{ error.externalId ? `${error.externalId} : ` : "" }}{{ error.message }}
+                  &lt;/li&gt;
+                &lt;/ul&gt;
+                &lt;p v-else class="mt-2 ml-4 text-gray-600"&gt;Aucune erreur.&lt;/p&gt;
+              &lt;/details&gt;
+            &lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/section&gt;
+      &lt;/template&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { onMounted, ref } from "vue";
+import {
+  acceptMatchCandidate,
+  getIngestionSummary,
+  listIngestionRuns,
+  listMatchCandidates,
+  rejectMatchCandidate,
+} from "../../../api/ingestionAdminApi";
+
+const loading = ref(true);
+const errorMessage = ref("");
+const partners = ref([]);
+const uncategorizedCount = ref(0);
+const runs = ref([]);
+const candidates = ref([]);
+const busyId = ref(null);
+
+const STATUS = {
+  succeeded: ["Réussie", "text-green-700"],
+  partial: ["Partielle", "text-amber-700"],
+  failed: ["Échouée", "text-red-700"],
+  running: ["En cours", "text-gray-700"],
+};
+const statusLabel = (status) =&gt; STATUS[status]?.[0] ?? "Jamais lancée";
+const statusClass = (status) =&gt; STATUS[status]?.[1] ?? "text-gray-600";
+
+const formatDate = (iso) =&gt;
+  iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "-";
+const formatPrice = (price) =&gt;
+  price == null
+    ? "-"
+    : new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(price);
+
+onMounted(async () =&gt; {
+  try {
+    const [summary, runList, candidateList] = await Promise.all([
+      getIngestionSummary(),
+      listIngestionRuns(),
+      listMatchCandidates(),
+    ]);
+    partners.value = summary.partners;
+    uncategorizedCount.value = summary.uncategorized_count;
+    runs.value = runList;
+    candidates.value = candidateList;
+  } catch (error) {
+    errorMessage.value = error.message;
+  } finally {
+    loading.value = false;
+  }
+});
+
+/** Accepte ou refuse ; la ligne ne disparait qu'apres la reponse du back. */
+async function decide(candidate, action) {
+  errorMessage.value = "";
+  busyId.value = candidate.match_candidate_id;
+  try {
+    const call = action === "accept" ? acceptMatchCandidate : rejectMatchCandidate;
+    await call(candidate.match_candidate_id);
+    candidates.value = candidates.value.filter(
+      (c) =&gt; c.match_candidate_id !== candidate.match_candidate_id
+    );
+  } catch (error) {
+    errorMessage.value = `${candidate.external_title} : ${error.message}`;
+  } finally {
+    busyId.value = null;
+  }
+}
+&lt;/script&gt;</code></pre>
+      <ul class="notes">
+        <li><b>Accessibilité</b><span>Boutons nommés avec le titre de l'article (texte réservé aux lecteurs d'écran), tableau avec légende, messages d'erreur en <code>role="alert"</code>, image décorative sans texte alternatif car le titre suit.</span></li>
+        <li><b>busyId</b><span>Les boutons d'une ligne sont désactivés pendant l'appel : pas de double clic.</span></li>
+      </ul>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+<pre><code class="language-javascript">import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/vue";
+import API_BASE from "../../src/api/apiBase";
+
+vi.mock("../../src/supabase", () =&gt; ({
+  supabase: { auth: { getSession: vi.fn() } },
+}));
+
+const { supabase } = await import("../../src/supabase");
+const api = await import("../../src/api/ingestionAdminApi");
+const { default: FluxView } = await import("../../src/views/Admin/flux/listView.vue");
+
+const ok = (body, status = 200) =&gt; ({ ok: true, status, json: async () =&gt; body });
+
+const CANDIDATES = [
+  {
+    match_candidate_id: 1,
+    score: 0.82,
+    partner_name: "Nordic Nest",
+    external_title: "Chaise About A Chair",
+    external_url: "https://www.nordicnest.fr/x/",
+    price: 199,
+    furniture_id: "f1",
+    furniture_title: "About A Chair AAC 22",
+    furniture_cover_url: "https://img.test/1.jpg",
+  },
+  {
+    match_candidate_id: 2,
+    score: 0.71,
+    partner_name: "Fleux",
+    external_title: "Lampe PC",
+    external_url: "https://www.fleux.com/y",
+    price: 89,
+    furniture_id: "f2",
+    furniture_title: "PC Portable",
+    furniture_cover_url: null,
+  },
+];
+
+beforeEach(() =&gt; {
+  vi.restoreAllMocks();
+  supabase.auth.getSession.mockResolvedValue({
+    data: { session: { access_token: "tok" } },
+    error: null,
+  });
+});
+
+describe("ingestionAdminApi", () =&gt; {
+  it.each([
+    ["listIngestionRuns", [], "/admin/ingestion-runs?limit=50", "GET"],
+    ["getIngestionSummary", [], "/admin/ingestion-summary", "GET"],
+    ["listMatchCandidates", [], "/admin/match-candidates?status=pending", "GET"],
+    ["acceptMatchCandidate", [7], "/admin/match-candidates/7/accept", "POST"],
+    ["rejectMatchCandidate", [7], "/admin/match-candidates/7/reject", "POST"],
+  ])("%s appelle %s avec le jeton", async (name, args, path, method) =&gt; {
+    const fetchMock = vi.spyOn(global, "fetch").mockResolvedValue(ok(null, 204));
+    await api[name](...args);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${API_BASE}${path}`);
+    expect(init.method ?? "GET").toBe(method);
+    expect(init.headers.Authorization).toBe("Bearer tok");
+  });
+});
+
+describe("ecran Flux", () =&gt; {
+  /** Reseau simule : resume, executions, candidats ; `decision` repond aux POST. */
+  function mockNetwork(decision = ok(null, 204)) {
+    return vi.spyOn(global, "fetch").mockImplementation(async (url, init = {}) =&gt; {
+      if (init.method === "POST") return decision;
+      if (url.includes("ingestion-summary")) {
+        return ok({
+          partners: [
+            {
+              partner_id: "p1",
+              partner_name: "Nordic Nest",
+              is_active: true,
+              last_run_status: "partial",
+              last_run_at: "2026-12-03T14:13:16Z",
+              active_offers: 1994,
+              stale_offers: 0,
+            },
+          ],
+          uncategorized_count: 12,
+        });
+      }
+      if (url.includes("ingestion-runs")) return ok([]);
+      return ok(CANDIDATES);
+    });
+  }
+
+  it("affiche le resume et une ligne par candidat", async () =&gt; {
+    mockNetwork();
+    render(FluxView);
+    expect(await screen.findByRole("link", { name: "Chaise About A Chair" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lampe PC" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Accepter/ })).toHaveLength(2);
+    expect(screen.getByText(/12 meubles sans catégorie/)).toBeTruthy();
+  });
+
+  it("Accepter appelle l'API puis retire la ligne", async () =&gt; {
+    const fetchMock = mockNetwork();
+    render(FluxView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Accepter.*Chaise About/ }));
+    await waitFor(() =&gt;
+      expect(screen.queryByRole("link", { name: "Chaise About A Chair" })).toBeNull()
+    );
+    const post = fetchMock.mock.calls.find(([, init]) =&gt; init?.method === "POST");
+    expect(post[0]).toBe(`${API_BASE}/admin/match-candidates/1/accept`);
+    expect(screen.getByRole("link", { name: "Lampe PC" })).toBeTruthy();
+  });
+
+  it("une erreur d'API affiche un message et laisse la ligne", async () =&gt; {
+    mockNetwork({
+      ok: false,
+      status: 409,
+      json: async () =&gt; ({ error: "Rapprochement deja decide" }),
+    });
+    render(FluxView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Refuser.*Lampe PC/ }));
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      expect.stringContaining("Rapprochement deja decide")
+    );
+    expect(screen.getByRole("link", { name: "Lampe PC" })).toBeTruthy();
+  });
+});</code></pre>
+      <ul class="notes">
+        <li><b>Contrôle</b><span>Si la ligne n'est plus retirée après « Accepter », le test échoue.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">75 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run build</code><span class="chip ok">OK</span></div>
+        <div class="cmd"><code>/admin/flux</code><span class="chip">vue à vérifier avec un compte admin</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Vérification visuelle à faire</b> avec ton compte admin sur la stack locale : 172 rapprochements HAY y attendent.</li>
+        <li><b>Suite :</b> tâche 10, la liste des produits côté visiteur.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

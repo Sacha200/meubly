@@ -177,6 +177,29 @@
                 </svg>
                 Fournisseurs
               </router-link>
+
+              <router-link
+                to="/admin/flux"
+                class="flex items-center px-3 py-2.5 rounded-lg transition-all duration-200 text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white hover:translate-x-1"
+                @click="closeAdminMenu"
+              >
+                <svg
+                  class="mr-2 w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 12h4l3 8 4-16 3 8h2"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                Flux
+              </router-link>
             </div>
           </div>
         </div>

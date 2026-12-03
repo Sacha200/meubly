@@ -59,6 +59,16 @@
       <label for="provider-active" class="text-sm text-gray-700">Partenaire actif</label>
     </div>
 
+    <div class="flex items-center gap-2">
+      <input
+        id="provider-affiliate"
+        v-model="form.isAffiliate"
+        type="checkbox"
+        class="h-4 w-4 focus:ring-2 focus:ring-primary-500"
+      />
+      <label for="provider-affiliate" class="text-sm text-gray-700">Lien affilié</label>
+    </div>
+
     <p v-if="submitError" role="alert" class="text-sm text-red-700">{{ submitError }}</p>
 
     <div class="flex justify-end gap-2">
@@ -86,11 +96,11 @@ const props = defineProps({
   /** Valeurs initiales au format du contrat `/providers`. */
   initial: { type: Object, default: () => ({}) },
   submitLabel: { type: String, default: "Enregistrer" },
-  /** Recoit `{ name, url, logoUrl, isActive }` ; une erreur levee est affichee. */
+  /** Recoit `{ name, url, logoUrl, isActive, isAffiliate }` ; une erreur levee est affichee. */
   onSubmit: { type: Function, required: true },
 });
 
-const form = reactive({ name: "", url: "", logoUrl: "", isActive: true });
+const form = reactive({ name: "", url: "", logoUrl: "", isActive: true, isAffiliate: false });
 const errors = reactive({ name: "", url: "", logoUrl: "" });
 const saving = ref(false);
 const submitError = ref("");
@@ -102,6 +112,7 @@ watch(
     form.url = value.url ?? "";
     form.logoUrl = value.logoUrl ?? "";
     form.isActive = value.isActive ?? true;
+    form.isAffiliate = value.isAffiliate ?? false;
   },
   { immediate: true }
 );
@@ -131,6 +142,7 @@ async function submit() {
       url: form.url || null,
       logoUrl: form.logoUrl || null,
       isActive: form.isActive,
+      isAffiliate: form.isAffiliate,
     });
   } catch (error) {
     submitError.value = error.message;

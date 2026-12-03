@@ -329,8 +329,9 @@ Branche `feat/admin-flux`.
 
 Contenu de l'ecran : un tableau par marchand (derniere execution, statut, offres actives / perimees), la liste des 50 dernieres executions avec leurs erreurs depliables, le compteur "sans categorie", et la file des rapprochements (article du marchand avec lien, meuble propose avec image, score, boutons Accepter / Refuser).
 
-- [ ] **Step 1 : tests en echec :** les cinq fonctions appellent la bonne URL et la bonne methode avec l'en-tete d'autorisation ; la vue affiche une ligne par candidat ; un clic sur "Accepter" appelle `acceptMatchCandidate` puis retire la ligne ; une erreur d'API affiche un message et laisse la ligne.
-- [ ] **Step 2 :** echec. **Step 3 :** implementer. **Step 4 :** `npm run test:run`, `npm run lint`, `npm run build` verts. Verification visuelle sur la stack locale. Commit, PR.
+- [x] **Step 1 : tests en echec :** les cinq fonctions appellent la bonne URL et la bonne methode avec l'en-tete d'autorisation ; la vue affiche une ligne par candidat ; un clic sur "Accepter" appelle `acceptMatchCandidate` puis retire la ligne ; une erreur d'API affiche un message et laisse la ligne.
+- [x] **Step 2 :** echec. **Step 3 :** implementer. **Step 4 :** `npm run test:run`, `npm run lint`, `npm run build` verts. Verification visuelle sur la stack locale. Commit, PR.
+  - Fait : 8 tests (5 appels API, 3 sur la vue), 75 verts, lint 0 erreur, build OK. `providersApi` n'envoyait pas `isAffiliate` : ajoute avec la case. Verification visuelle non faite (session admin requise) : a faire par le proprietaire sur `/admin/flux`.
 
 ### Task 10: Liste des produits
 
