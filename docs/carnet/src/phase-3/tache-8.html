@@ -1,0 +1,100 @@
+<title>Tâche 8, API de supervision</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#routes">Les routes</a></li>
+      <li><a href="#accepter">Accepter un rapprochement</a></li>
+      <li><a href="#run">Correctif de la collecte</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 8 : l'API de supervision</h1>
+      <p class="lede">Ce que l'écran admin « Flux » (tâche 9) affichera : l'état de chaque collecte, et la file des rapprochements à décider à la main.</p>
+      <div class="meta">
+        <span class="chip ok">PR #36</span>
+        <span class="chip">feat/ingestion-admin-api</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p>Un article sans EAN ne peut pas être rattaché automatiquement. Si son titre ressemble à un meuble connu de la même marque, la collecte propose un <b>rapprochement</b> (un « candidat ») qu'un admin accepte ou refuse. La collecte HAY de Nordic Nest en a laissé 172 en attente dans la base locale.</p>
+    </section>
+
+    <section id="routes">
+      <h2>Les routes</h2>
+      <p>Toutes exigent un compte admin (401 sans jeton, 403 pour un compte normal), garde posée route par route.</p>
+      <ul class="notes">
+        <li><b>GET /admin/ingestion-runs</b><span>Les 50 dernières collectes (paramètre <code>limit</code> jusqu'à 200) : marchand, statut, compteurs, erreurs.</span></li>
+        <li><b>GET /admin/ingestion-summary</b><span>Par marchand : dernière collecte, offres actives et périmées ; plus le nombre de meubles rangés dans « Autres ».</span></li>
+        <li><b>GET /admin/match-candidates</b><span>Candidats d'un statut (<code>pending</code> par défaut), meilleur score d'abord, avec le titre et le prix chez le marchand en face du meuble proposé.</span></li>
+        <li><b>POST …/:id/accept, …/:id/reject</b><span>204 ; 404 si inconnu ; 409 si déjà décidé.</span></li>
+      </ul>
+    </section>
+
+    <section id="accepter">
+      <h2>Accepter un rapprochement</h2>
+<pre><code class="language-javascript">{{code:meubly-back/services/ingestionAdminService.js}}</code></pre>
+      <ul class="notes">
+        <li><b>decideCandidate</b><span>La mise à jour ne touche que les candidats encore <code>pending</code>. Si deux admins cliquent en même temps, un seul change la ligne ; l'autre reçoit 409 et rien n'est rattaché deux fois.</span></li>
+        <li><b>upsertOffer</b><span>La même fonction que la collecte, avec le dernier article lu (<code>raw_payload</code>). L'offre prend la date de dernière lecture de la fiche, pas l'heure du clic : si la fiche n'a pas été revue depuis longtemps, l'offre se périme normalement.</span></li>
+        <li><b>rejectOtherCandidates</b><span>Une fiche ne correspond qu'à un meuble : les autres propositions pour elle sont refusées.</span></li>
+      </ul>
+    </section>
+
+    <section id="run">
+      <h2>Correctif de la collecte</h2>
+      <p>En écrivant les tests, un trou est apparu : à la collecte suivante, un article sans EAN repassait par « proposer un rapprochement », sans rafraîchir l'offre acceptée. Elle se serait périmée au bout de 3 jours. <code>run.js</code> regarde maintenant si la fiche est déjà rattachée, et dans ce cas met l'offre à jour comme pour un EAN connu.</p>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+<pre><code class="language-javascript">{{code:meubly-back/tests/db/matchCandidates.api.db.test.js}}</code></pre>
+      <ul class="notes">
+        <li><b>Contrôle</b><span>Sans le correctif de <code>run.js</code>, le test « garde son offre à jour à la collecte suivante » échoue.</span></li>
+        <li><b>Unitaires</b><span><code>tests/unit/adminIngestionRoutes.test.js</code> : 401 et 403 sur les 5 routes, 404, 409 (déjà décidé, ou décidé par un autre entre-temps), ordre des écritures à l'acceptation.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">205 verts · 24 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">103 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Pas de transaction.</b> Accepter fait quatre écritures successives. Si la base tombait au milieu, le candidat serait accepté sans offre ; la collecte suivante la créerait grâce au correctif ci-dessus.</li>
+        <li><b>Collecte Nordic Nest terminée :</b> 1 994 variantes HAY en 40 min, 1 349 meubles vendus par au moins 2 marchands, 25 avertissements « page rattachée à plusieurs produits ».</li>
+        <li><b>Suite :</b> tâche 9, l'écran admin « Flux ».</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

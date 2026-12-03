@@ -32,6 +32,7 @@ Aucun chemin applicatif (UI ou API) ne permet d'attribuer `ADMIN`. Le trigger `h
 | `review` | lire | lire ; creer / modifier / supprimer le sien | supprimer n'importe quel avis |
 | Compte Supabase Auth | s'inscrire, se connecter | gerer sa session | bloquer, debloquer, supprimer (pas soi-meme) |
 | Generation de scene IA | - | oui, 5 / heure | oui, 5 / heure |
+| Supervision de la collecte (executions, resume, rapprochements) | - | - | lire ; accepter / refuser un rapprochement |
 
 Un compte bloque (`banned_until` dans le futur) recoit 403 sur toute route authentifiee, a chaque requete, sans attendre l'expiration de son jeton.
 
@@ -73,6 +74,8 @@ Droits revoques : toute ecriture `anon` ; tout acces `anon` a `profile` et `favo
 | POST | `/ai/generate-scene` | auth | 5 / heure / utilisateur |
 | GET | `/users`, `/users/:id` | auth + admin | globale |
 | POST | `/users/:id/block`, `/users/:id/unblock` | auth + admin | globale |
+| GET | `/admin/ingestion-runs`, `/admin/ingestion-summary`, `/admin/match-candidates` (phase 3) | auth + admin | globale |
+| POST | `/admin/match-candidates/:id/accept`, `/admin/match-candidates/:id/reject` (phase 3 ; 409 si deja decide) | auth + admin | globale |
 | DELETE | `/users/:id` | auth + admin | globale |
 
 Limite globale : 300 requetes / 15 min / IP sur `/api/v1` (hors `/health`). Route inconnue : 404.

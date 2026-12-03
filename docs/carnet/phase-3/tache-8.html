@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tâche 8, API de supervision</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : page de documentation sobre, sommaire a gauche sur grand ecran, une colonne sur telephone. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #8a6a1f;
+  --code-bg: #f6f8fa;
+  --ok: #1a7f37;
+  --warn-soft: #fff8e6;
+  --warn: #8a5a00;
+  --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-com: #6e7781; --tk-fn: #8250df;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 3rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3.5rem;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+nav.toc .sub a { padding-left: .9rem; font-size: .82rem; }
+main { min-width: 0; display: grid; gap: 3rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-body); text-wrap: balance; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 1.9rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1rem; font-weight: 600; }
+section { display: grid; gap: .9rem; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .8rem; color: var(--muted); }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+.chip { font-size: .85rem; color: var(--muted); }
+.chip.ok { color: var(--ok); }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); font-weight: 500; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .7rem; max-width: 70ch; }
+ol.steps li::marker { color: var(--muted); }
+ol.steps strong { display: block; font-weight: 500; }
+ol.steps span { color: var(--muted); }
+.file { display: grid; gap: .75rem; padding-top: 1.5rem; }
+.file .path { font: .8rem var(--f-mono); color: var(--muted); }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 1rem 1.1rem; font: .83rem/1.6 var(--f-mono); tab-size: 2; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.notes { display: grid; margin: 0; padding: 0; list-style: none; max-width: 72ch; }
+.notes li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font: 500 .8rem/1.6 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.notes span { color: var(--muted); }
+@media (max-width: 560px) { .notes li { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+.callout { border-radius: 6px; padding: .9rem 1.1rem; display: grid; gap: .4rem; }
+.callout.warn { background: var(--warn-soft); }
+.callout.warn .eyebrow { color: var(--warn); font-weight: 500; }
+.fix { display: grid; gap: .6rem; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.cmd code { overflow-wrap: anywhere; }
+.cmd .chip { white-space: nowrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string, .hljs-regexp { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: var(--tk-fn); }
+.hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
+.back { font-size: .85rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#routes">Les routes</a></li>
+      <li><a href="#accepter">Accepter un rapprochement</a></li>
+      <li><a href="#run">Correctif de la collecte</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 8 : l'API de supervision</h1>
+      <p class="lede">Ce que l'écran admin « Flux » (tâche 9) affichera : l'état de chaque collecte, et la file des rapprochements à décider à la main.</p>
+      <div class="meta">
+        <span class="chip ok">PR #36</span>
+        <span class="chip">feat/ingestion-admin-api</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p>Un article sans EAN ne peut pas être rattaché automatiquement. Si son titre ressemble à un meuble connu de la même marque, la collecte propose un <b>rapprochement</b> (un « candidat ») qu'un admin accepte ou refuse. La collecte HAY de Nordic Nest en a laissé 172 en attente dans la base locale.</p>
+    </section>
+
+    <section id="routes">
+      <h2>Les routes</h2>
+      <p>Toutes exigent un compte admin (401 sans jeton, 403 pour un compte normal), garde posée route par route.</p>
+      <ul class="notes">
+        <li><b>GET /admin/ingestion-runs</b><span>Les 50 dernières collectes (paramètre <code>limit</code> jusqu'à 200) : marchand, statut, compteurs, erreurs.</span></li>
+        <li><b>GET /admin/ingestion-summary</b><span>Par marchand : dernière collecte, offres actives et périmées ; plus le nombre de meubles rangés dans « Autres ».</span></li>
+        <li><b>GET /admin/match-candidates</b><span>Candidats d'un statut (<code>pending</code> par défaut), meilleur score d'abord, avec le titre et le prix chez le marchand en face du meuble proposé.</span></li>
+        <li><b>POST …/:id/accept, …/:id/reject</b><span>204 ; 404 si inconnu ; 409 si déjà décidé.</span></li>
+      </ul>
+    </section>
+
+    <section id="accepter">
+      <h2>Accepter un rapprochement</h2>
+<pre><code class="language-javascript">import { ingestionRepository as repo } from "../repositories/ingestionRepository.js";
+import { httpError } from "../utils/httpError.js";
+
+const ALREADY_DECIDED = "Rapprochement deja decide";
+
+/** Candidat en attente, sinon 404 (inconnu) ou 409 (deja decide). */
+async function pendingCandidate(id) {
+  const candidate = await repo.findCandidate(id);
+  if (!candidate) throw httpError(404, "Rapprochement introuvable");
+  if (candidate.status !== "pending") throw httpError(409, ALREADY_DECIDED);
+  return candidate;
+}
+
+export const ingestionAdminService = {
+  listRuns: (limit) =&gt; repo.listRuns(limit),
+
+  async summary() {
+    const [partners, uncategorized_count] = await Promise.all([
+      repo.partnerSummaries(),
+      repo.uncategorizedCount(),
+    ]);
+    return { partners, uncategorized_count };
+  },
+
+  listCandidates: (status) =&gt; repo.listCandidates(status),
+
+  /**
+   * Rattache la fiche marchande au meuble propose et cree son offre depuis le dernier article lu.
+   * L'offre garde la date de derniere lecture de la fiche : la peremption reste juste.
+   */
+  async accept(id, adminId) {
+    const candidate = await pendingCandidate(id);
+    if (!(await repo.decideCandidate(id, "accepted", adminId))) {
+      throw httpError(409, ALREADY_DECIDED);
+    }
+    const { partner_product_id, partner_id, raw_payload, last_seen_at } = candidate.partner_product;
+    await repo.linkPartnerProduct(partner_product_id, candidate.furniture_id);
+    await repo.upsertOffer(candidate.furniture_id, partner_id, raw_payload, new Date(last_seen_at));
+    await repo.rejectOtherCandidates(partner_product_id, id, adminId);
+  },
+
+  async reject(id, adminId) {
+    await pendingCandidate(id);
+    if (!(await repo.decideCandidate(id, "rejected", adminId))) {
+      throw httpError(409, ALREADY_DECIDED);
+    }
+  },
+};</code></pre>
+      <ul class="notes">
+        <li><b>decideCandidate</b><span>La mise à jour ne touche que les candidats encore <code>pending</code>. Si deux admins cliquent en même temps, un seul change la ligne ; l'autre reçoit 409 et rien n'est rattaché deux fois.</span></li>
+        <li><b>upsertOffer</b><span>La même fonction que la collecte, avec le dernier article lu (<code>raw_payload</code>). L'offre prend la date de dernière lecture de la fiche, pas l'heure du clic : si la fiche n'a pas été revue depuis longtemps, l'offre se périme normalement.</span></li>
+        <li><b>rejectOtherCandidates</b><span>Une fiche ne correspond qu'à un meuble : les autres propositions pour elle sont refusées.</span></li>
+      </ul>
+    </section>
+
+    <section id="run">
+      <h2>Correctif de la collecte</h2>
+      <p>En écrivant les tests, un trou est apparu : à la collecte suivante, un article sans EAN repassait par « proposer un rapprochement », sans rafraîchir l'offre acceptée. Elle se serait périmée au bout de 3 jours. <code>run.js</code> regarde maintenant si la fiche est déjà rattachée, et dans ce cas met l'offre à jour comme pour un EAN connu.</p>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+<pre><code class="language-javascript">import request from "supertest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { adminClient, createTestUser } from "./helpers.js";
+import { ingestionRepository as repo } from "../../repositories/ingestionRepository.js";
+import { runPartner } from "../../ingestion/run.js";
+
+// Chaise Demo noyer (seed) : une seule offre active (Demo Design Nord).
+const NOYER = "f0000000-0000-4000-8000-000000000012";
+const TAG = `MatchTest${Date.now()}`;
+
+describe("decisions de rapprochement via l'API (base locale)", () =&gt; {
+  let app;
+  let adminUser;
+  let partner;
+  const admin = adminClient();
+  const auth = () =&gt; ({ Authorization: `Bearer ${adminUser.token}` });
+
+  /** Fiche marchande sans EAN et un candidat en attente vers la chaise noyer. */
+  async function pendingCandidate(externalId) {
+    const item = {
+      externalId,
+      pageId: `/${externalId}/`,
+      url: `https://shop.test/${externalId}`,
+      pageUpdatedAt: null,
+      brand: TAG,
+      productTitle: `Chaise Demo noyer ${TAG}`,
+      variantLabel: "",
+      gtin: null,
+      manufacturerRef: null,
+      price: 333,
+      availability: "in_stock",
+      images: [],
+      description: null,
+      attributes: {},
+      weightKg: null,
+      categoryHint: null,
+    };
+    const ppId = await repo.upsertPartnerProduct(partner.partner_id, item, null);
+    const { data, error } = await admin
+      .from("match_candidate")
+      .insert({ partner_product_id: ppId, furniture_id: NOYER, score: 0.8 })
+      .select("match_candidate_id")
+      .single();
+    if (error) throw error;
+    return { id: data.match_candidate_id, item };
+  }
+
+  const nbOffers = async () =&gt;
+    (await admin.from("furniture").select("cached_nb_offers").eq("furniture_id", NOYER).single())
+      .data.cached_nb_offers;
+
+  const partnerOffers = async () =&gt;
+    (await admin.from("offer").select("status, price").eq("partner_id", partner.partner_id)).data;
+
+  beforeAll(async () =&gt; {
+    ({ app } = await import("../../app.js"));
+    adminUser = await createTestUser();
+    await admin.from("profile").update({ role: "ADMIN" }).eq("user_id", adminUser.id);
+    const { data, error } = await admin
+      .from("partner")
+      .insert({ name: TAG, adapter: "shopify" })
+      .select()
+      .single();
+    if (error) throw error;
+    partner = data;
+  });
+
+  afterAll(async () =&gt; {
+    await admin.from("ingestion_run").delete().eq("partner_id", partner.partner_id);
+    await admin.from("partner").delete().eq("partner_id", partner.partner_id); // cascade
+    await admin.auth.admin.deleteUser(adminUser.id);
+  });
+
+  it("accepter cree une offre active chez le bon marchand et ajoute 1 offre au meuble", async () =&gt; {
+    const before = await nbOffers();
+    const { id } = await pendingCandidate(`acc-${TAG}`);
+
+    const res = await request(app).post(`/api/v1/admin/match-candidates/${id}/accept`).set(auth());
+    expect(res.status).toBe(204);
+    expect(await partnerOffers()).toEqual([{ status: "active", price: 333 }]);
+    expect(await nbOffers()).toBe(before + 1);
+    const { data } = await admin
+      .from("match_candidate")
+      .select("status, decided_by")
+      .eq("match_candidate_id", id)
+      .single();
+    expect(data).toEqual({ status: "accepted", decided_by: adminUser.id });
+
+    const again = await request(app)
+      .post(`/api/v1/admin/match-candidates/${id}/accept`)
+      .set(auth());
+    expect(again.status).toBe(409);
+  });
+
+  it("une fiche acceptee garde son offre a jour a la collecte suivante", async () =&gt; {
+    const { data: pp } = await admin
+      .from("partner_product")
+      .select("raw_payload")
+      .eq("partner_id", partner.partner_id)
+      .eq("external_id", `acc-${TAG}`)
+      .single();
+    await runPartner({
+      partner,
+      adapter: {
+        async *listItems() {
+          // raw_payload garde tout l'article sauf images et description
+          yield { ...pp.raw_payload, images: [], description: null, price: 300 };
+        },
+      },
+      brands: new Set(),
+      repo,
+      fetchText: async () =&gt; "",
+    });
+    expect(await partnerOffers()).toEqual([{ status: "active", price: 300 }]);
+  });
+
+  it("refuser ne cree rien", async () =&gt; {
+    const before = await nbOffers();
+    const { id } = await pendingCandidate(`rej-${TAG}`);
+    const res = await request(app).post(`/api/v1/admin/match-candidates/${id}/reject`).set(auth());
+    expect(res.status).toBe(204);
+    expect(await nbOffers()).toBe(before);
+    expect(await partnerOffers()).toHaveLength(1); // seulement celle du test precedent
+  });
+
+  it("liste les candidats en attente avec le marchand et le meuble", async () =&gt; {
+    const { id } = await pendingCandidate(`list-${TAG}`);
+    const res = await request(app).get("/api/v1/admin/match-candidates").set(auth());
+    expect(res.status).toBe(200);
+    expect(res.body.find((c) =&gt; c.match_candidate_id === id)).toMatchObject({
+      partner_name: TAG,
+      price: 333,
+      furniture_id: NOYER,
+      furniture_title: "Chaise Demo noyer",
+    });
+  });
+
+  it("rend le resume et les executions", async () =&gt; {
+    const summary = await request(app).get("/api/v1/admin/ingestion-summary").set(auth());
+    expect(summary.status).toBe(200);
+    expect(summary.body.partners.find((p) =&gt; p.partner_name === TAG)).toMatchObject({
+      active_offers: 1,
+      last_run_status: "succeeded",
+    });
+    expect(typeof summary.body.uncategorized_count).toBe("number");
+    const runs = await request(app).get("/api/v1/admin/ingestion-runs?limit=5").set(auth());
+    expect(runs.body.some((r) =&gt; r.partner_name === TAG)).toBe(true);
+  });
+});</code></pre>
+      <ul class="notes">
+        <li><b>Contrôle</b><span>Sans le correctif de <code>run.js</code>, le test « garde son offre à jour à la collecte suivante » échoue.</span></li>
+        <li><b>Unitaires</b><span><code>tests/unit/adminIngestionRoutes.test.js</code> : 401 et 403 sur les 5 routes, 404, 409 (déjà décidé, ou décidé par un autre entre-temps), ordre des écritures à l'acceptation.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">205 verts · 24 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">103 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Pas de transaction.</b> Accepter fait quatre écritures successives. Si la base tombait au milieu, le candidat serait accepté sans offre ; la collecte suivante la créerait grâce au correctif ci-dessus.</li>
+        <li><b>Collecte Nordic Nest terminée :</b> 1 994 variantes HAY en 40 min, 1 349 meubles vendus par au moins 2 marchands, 25 avertissements « page rattachée à plusieurs produits ».</li>
+        <li><b>Suite :</b> tâche 9, l'écran admin « Flux ».</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

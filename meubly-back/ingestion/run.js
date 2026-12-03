@@ -27,10 +27,15 @@ export async function runPartner({ partner, adapter, brands, repo, fetchText, no
   const note = (item, message) => result.errors.push({ externalId: item.externalId, message });
 
   async function ingest(item) {
-    const decision = await decide(item, {
+    let decision = await decide(item, {
       furnitureByGtin: repo.furnitureByGtin,
       similar: repo.findSimilar,
     });
+    if (decision.action === "candidate" || decision.action === "skip") {
+      // Sans EAN : un rattachement deja decide par un admin vaut decision.
+      const linked = await repo.linkedFurniture(partnerId, item.externalId);
+      if (linked) decision = { action: "attach", furnitureId: linked };
+    }
     let furnitureId = null;
     if (decision.action === "attach") {
       furnitureId = decision.furnitureId;
