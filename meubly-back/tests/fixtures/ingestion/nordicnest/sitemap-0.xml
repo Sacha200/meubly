@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<urlset xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://www.nordicnest.fr/designers/alf-svensson/</loc>
+    <lastmod>2025-06-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.nordicnest.fr/meubles/tables/bureaux/bureau-bois/</loc>
+    <lastmod>2026-05-12</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.nordicnest.fr/marques-de-design/hay/</loc>
+    <lastmod>2026-11-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.nordicnest.fr/marques-de-design/hay/serviettes-hay/</loc>
+    <lastmod>2026-03-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.nordicnest.fr/marques-de-design/hay/serviette-check-30x30-cm/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.nordicnest.fr/assets/blobs/hay-serviette-check-30x30-cm-steel-blue/639213-01_1_ProductImageMain-1d878552bc.png</image:loc>
+      <image:title>Serviette Check 30x30 cm - Steel blue - HAY</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.nordicnest.fr/marques-de-design/hay/serviette-check-50x90-cm/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.nordicnest.fr/assets/blobs/hay-serviette-check-50x90-cm-matcha/511773-01_1_ProductImageMain-adc043f84b.jpeg</image:loc>
+      <image:title>Serviette Check 50x90 cm - Matcha - HAY</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.nordicnest.fr/marques-de-design/muuto/table-linear-steel-v2-70x70-cm-grey/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.nordicnest.fr/assets/blobs/muuto-table-linear-steel-v2-70x70-cm-grey-table-linear-steel-v2-70x70-cm-grey/9001359_1_BundleImageMain-0ac7044e55.png</image:loc>
+      <image:title>Table Linear Steel V2 70x70 cm Grey - Muuto</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.nordicnest.fr/marques-de-design/tradition/lampe-a-suspension-bulb/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.nordicnest.fr/assets/blobs/tradition-lampe-a-suspension-bulb-cable-transparent/p_6037-01-01-075316e8c1.jpg</image:loc>
+      <image:title>Lampe à suspension Bulb - câble transparent - &amp;Tradition</image:title>
+    </image:image>
+  </url>
+</urlset>

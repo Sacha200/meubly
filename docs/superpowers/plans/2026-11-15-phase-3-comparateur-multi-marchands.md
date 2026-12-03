@@ -53,13 +53,14 @@
 Branche `chore/phase-3-gate`. Travail dans `.superpowers/spike-phase3/` (non versionne), sauf le workflow de sonde.
 
 **Files:**
+
 - Create: `.github/workflows/ingest-probe.yml`
 - Modify: la spec (section 2.2 et 8) avec les chiffres mesures
 
-- [x] **Step 1 :** Dans les scripts du spike, remplacer l'agent par `PrixoliBot/1.0 (+https://github.com/Sacha200/meubly)` et relancer `access-check.mjs` sur `www.connox.fr www.fleux.com thecoolrepublic.com www.nordicnest.fr`. Attendu : `robots` 200 et `home` 200 pour les quatre. Un refus = retour proprietaire. *Fait : refus de The Cool Republic (defi Cloudflare) ; decision proprietaire : demande d'autorisation, depart a trois marchands.*
-- [x] **Step 2 :** Collecter les catalogues complets : `/products.json` pagine pour The Cool Republic (Connox et Fleux sont deja dans `data/catalog-*.json`), tous les plans de site Nordic Nest (URL `/marques-de-design/<marque>/<fiche>/`). Calculer les marques presentes chez au moins 2 marchands (meme normalisation que `norm` de `match.mjs`). *Fait sans The Cool Republic (bloque) : 79 marques communes.*
-- [x] **Step 3 :** Pour ces marques seulement, lire les fiches (`.js` Shopify, page Nordic Nest) a 1 requete / 2 s avec cache disque, puis compter les EAN valides vus chez au moins 2 marchands. Sortie attendue : un tableau marchand x (fiches lues, variantes, % avec EAN) et le nombre d'articles comparables, ventile par paire de marchands. *Fait par echantillon (300 fiches Nordic Nest tirees au hasard) plutot que par lecture complete (environ 15 h) : environ 3 100 fiches comparables, presque toutes Connox x Nordic Nest (spec 2.2).*
-- [x] **Step 4 :** Ecrire `ingest-probe.yml` : `workflow_dispatch` seulement, Node 22, un script en ligne qui lit `robots.txt` et une page de catalogue par marchand avec l'agent declare et affiche les codes HTTP. Le proprietaire le lance depuis l'onglet Actions. Attendu : 200 partout. *Fait : 200 partout sauf The Cool Republic (403, defi).*
+- [x] **Step 1 :** Dans les scripts du spike, remplacer l'agent par `PrixoliBot/1.0 (+https://github.com/Sacha200/meubly)` et relancer `access-check.mjs` sur `www.connox.fr www.fleux.com thecoolrepublic.com www.nordicnest.fr`. Attendu : `robots` 200 et `home` 200 pour les quatre. Un refus = retour proprietaire. _Fait : refus de The Cool Republic (defi Cloudflare) ; decision proprietaire : demande d'autorisation, depart a trois marchands._
+- [x] **Step 2 :** Collecter les catalogues complets : `/products.json` pagine pour The Cool Republic (Connox et Fleux sont deja dans `data/catalog-*.json`), tous les plans de site Nordic Nest (URL `/marques-de-design/<marque>/<fiche>/`). Calculer les marques presentes chez au moins 2 marchands (meme normalisation que `norm` de `match.mjs`). _Fait sans The Cool Republic (bloque) : 79 marques communes._
+- [x] **Step 3 :** Pour ces marques seulement, lire les fiches (`.js` Shopify, page Nordic Nest) a 1 requete / 2 s avec cache disque, puis compter les EAN valides vus chez au moins 2 marchands. Sortie attendue : un tableau marchand x (fiches lues, variantes, % avec EAN) et le nombre d'articles comparables, ventile par paire de marchands. _Fait par echantillon (300 fiches Nordic Nest tirees au hasard) plutot que par lecture complete (environ 15 h) : environ 3 100 fiches comparables, presque toutes Connox x Nordic Nest (spec 2.2)._
+- [x] **Step 4 :** Ecrire `ingest-probe.yml` : `workflow_dispatch` seulement, Node 22, un script en ligne qui lit `robots.txt` et une page de catalogue par marchand avec l'agent declare et affiche les codes HTTP. Le proprietaire le lance depuis l'onglet Actions. Attendu : 200 partout. _Fait : 200 partout sauf The Cool Republic (403, defi)._
 - [x] **Step 5 : PORTE.** Moins de 300 articles comparables, ou un refus (agent declare ou GitHub Actions) : arret, compte rendu chiffre au proprietaire. Sinon : reporter les chiffres dans la spec (2.2 et critere de la section 8), noter la duree de lecture de Nordic Nest (elle fixe `maxPagesPerRun` de la tache 5), commit, PR.
 
 ### Task 1: Schema additif (produit, variantes, file de rapprochement)
@@ -67,10 +68,12 @@ Branche `chore/phase-3-gate`. Travail dans `.superpowers/spike-phase3/` (non ver
 Branche `feat/product-variants-schema`.
 
 **Files:**
+
 - Create: `supabase/migrations/<ts>_product_variants.sql`
 - Modify: `supabase/seed.sql`, `meubly-back/tests/db/schema.db.test.js`, `meubly-back/tests/db/rls.db.test.js`, `docs/security-matrix.md`, `docs/diagrams/data-model.md`
 
 **Interfaces (produit pour les taches suivantes) :**
+
 - `public.product (product_id uuid PK default gen_random_uuid(), brand text, title text NOT NULL, description text, designer text, cover_url text, created_at timestamptz NOT NULL default now())`, lecture `anon`/`authenticated`, ecriture service role, index trigram sur `title`.
 - `furniture.product_id uuid NULL REFERENCES product ON DELETE SET NULL` (index), `furniture.variant_label text`.
 - `partner.adapter text NULL CHECK (adapter IN ('shopify','nordicnest'))`, `partner.adapter_config jsonb NOT NULL default '{}'`. `partner.api_key_hash` supprimee.
@@ -90,10 +93,12 @@ Branche `feat/product-variants-schema`.
 Branche `feat/ingestion-core`.
 
 **Files:**
+
 - Create: `meubly-back/ingestion/gtin.js`, `text.js`, `politeFetch.js`
 - Test: `meubly-back/tests/unit/ingestion/{gtin,text,politeFetch}.test.js`
 
 **Interfaces (produit) :**
+
 - `isGtin(value: unknown): boolean` : 8, 12, 13 ou 14 chiffres avec cle de controle juste.
 - `pickGtin(...candidates: unknown[]): string | null` : premier candidat valide apres `String().trim()`.
 - `normText(s: string): string` : minuscules, sans accents, `&` retire, tout non alphanumerique en espace, espaces reduits.
@@ -119,11 +124,13 @@ Branche `feat/ingestion-core`.
 Branche `feat/ingestion-shopify`.
 
 **Files:**
+
 - Create: `meubly-back/ingestion/adapters/shopify.js`, `meubly-back/ingestion/adapters/index.js`
 - Create: `meubly-back/tests/fixtures/ingestion/shopify/{products-page1.json, products-page2.json, product-connox.js.json, product-fleux.js.json}` (extraits reels du spike, 2 a 3 produits chacun, page 2 vide)
 - Test: `meubly-back/tests/unit/ingestion/shopify.test.js`
 
 **Interfaces :**
+
 - Consomme : `pickGtin`, `isGtin`, `normText`, `createPoliteFetch`.
 - Produit le contrat d'adaptateur, commun a tous :
 
@@ -153,6 +160,7 @@ Branche `feat/ingestion-shopify`.
  * @typedef {{ config: object, fetchText: (url: string) => Promise<string>, knownPages?: Map<string, string> }} AdapterCtx
  */
 ```
+
 - `adapters/index.js` : `export const adapters = { shopify, nordicnest }` (la cle `nordicnest` arrive en tache 5).
 - `adapter_config` Shopify : `{ "baseUrl": "https://www.connox.fr", "stripBrandPrefix": true }` (`stripBrandPrefix` retire le prefixe `MARQUE - ` du titre ; vrai pour Connox seulement).
 - `ctx.knownPages` : `pageId -> updated_at` deja vus ; une page dont `updated_at` n'a pas change n'est pas relue en `.js` et ses variantes sont rendues a partir de `products.json` avec `gtin: null` remplace par celui deja connu (voir tache 4, `knownGtins`). Pour rester simple : `knownPages` porte `{ updatedAt, gtins: Record<externalId, string|null> }`.
@@ -174,11 +182,13 @@ Branche `feat/ingestion-shopify`.
 Branche `feat/ingestion-run`.
 
 **Files:**
+
 - Create: `supabase/migrations/<ts>_ingestion_matching.sql`, `meubly-back/ingestion/{brands.js, categoryMap.js, match.js, run.js, cli.js}`, `meubly-back/repositories/ingestionRepository.js`
 - Modify: `meubly-back/package.json` (script `"ingest": "node ingestion/cli.js"`), `docs/diagrams/ingestion-flow.md`, `docs/diagrams/offer-states.md` (seuils 3 j / 14 j)
 - Test: `meubly-back/tests/unit/ingestion/{brands,categoryMap,match}.test.js`, `meubly-back/tests/db/ingestion.db.test.js`
 
 **Interfaces :**
+
 - Consomme : contrat `Adapter` / `ScrapedItem` (tache 3), tables de la tache 1.
 - Migration : fonction `public.find_similar_furniture(p_brand text, p_title text) RETURNS TABLE (furniture_id uuid, score real)` : meubles de meme marque (comparaison insensible a la casse) dont `extensions.similarity(title, p_title) >= 0.6`, 3 au plus, meilleurs d'abord ; execution reservee a `service_role`. Index unique `partner_product (partner_id, external_id)` s'il n'existe pas.
 - `brands.js` : `BRAND_ALIASES: Record<string,string>` (ex. `"audo copenhagen" -> "audo"`, `"and tradition" -> "tradition"`, complete avec les ecarts releves en tache 0) ; `canonicalBrand(name: string): string` ; `commonBrands(sets: Set<string>[]): Set<string>` (marques presentes dans au moins 2 ensembles).
@@ -189,6 +199,7 @@ Branche `feat/ingestion-run`.
 - `cli.js` : `npm run ingest -- --partner <nom>|--all [--dry-run]`. Refuse de demarrer si `SUPABASE_URL` n'est pas local et que `INGEST_ALLOW_REMOTE` ne vaut pas `1`. `--dry-run` n'ecrit rien et affiche les compteurs.
 
 **Regles fixees :**
+
 - `partner_product.raw_payload` = l'objet `ScrapedItem` sans `description` ni `images`.
 - `furniture.title` = `productTitle` suivi de ` - variantLabel` s'il y en a un ; `product.title` = `productTitle` ; `attributes` recoit `item.attributes` ; premiere image -> `cover_url`, toutes -> `furniture_image`.
 - Produit d'une variante creee : celui d'une autre variante de la meme page (`productIdForPage`), sinon celui d'un `furniture` deja rattache par EAN sur cette page, sinon nouveau `product`. Deux produits differents trouves pour une meme page : le premier gagne, une entree dans `errors`.
@@ -223,6 +234,7 @@ Branche `feat/ingestion-run`.
 Branche `feat/ingestion-nordicnest`.
 
 **Files:**
+
 - Create: `meubly-back/ingestion/adapters/nordicnest.js`, fixtures `meubly-back/tests/fixtures/ingestion/nordicnest/{sitemapindex.xml, sitemap-0.xml, product-hay.html}` (extraits reels reduits)
 - Modify: `meubly-back/ingestion/adapters/index.js`
 - Test: `meubly-back/tests/unit/ingestion/nordicnest.test.js`
@@ -236,18 +248,21 @@ Branche `feat/ingestion-nordicnest`.
   - JSON-LD absent ou illisible : aucun item, pas d'exception ;
   - avec `maxPagesPerRun: 1` et deux fiches dont une connue, seule la fiche jamais vue est lue.
 - [ ] **Step 2 :** lancer, attendu : echec. **Step 3 :** implementer. **Step 4 :** `npm run test:run` vert.
-- [ ] **Step 5 : essai reel local.** Partenaire Nordic Nest en local, `npm run ingest -- --partner "Nordic Nest"`. Attendu : des `furniture` deja crees par les marchands Shopify gagnent une offre Nordic Nest. Compter en SQL les `furniture` a 2 marchands ou plus et le noter dans la PR. Commit, PR.
+- [x] **Step 5 : essai reel local.** Partenaire Nordic Nest en local, `npm run ingest -- --partner "Nordic Nest"`. Attendu : des `furniture` deja crees par les marchands Shopify gagnent une offre Nordic Nest. Compter en SQL les `furniture` a 2 marchands ou plus et le noter dans la PR. Commit, PR.
+  - Fait avec `--brand hay` et `maxPagesPerRun: 8000` : apres 403 fiches (773 variantes), 375 meubles existants gagnent une offre Nordic Nest ; meubles a 2 marchands ou plus : 166 -> 526. Fiches filtrees sur `<image:image>` (les rayons ont la meme forme d'URL) ; fixture a 3 variantes.
 
 ### Task 6: API produits et historique de prix
 
 Branche `feat/products-api`.
 
 **Files:**
+
 - Create: `supabase/migrations/<ts>_product_summary.sql`, `repositories/{productRepository.js, priceHistoryRepository.js}`, `services/productService.js`, `controllers/productController.js`, `routes/v1/products.js`
 - Modify: `routes/v1.js`, `repositories/offerRepository.js`, `docs/security-matrix.md`
 - Test: `tests/unit/productsRoutes.test.js`, `tests/db/products.api.db.test.js`
 
 **Interfaces :**
+
 - Vue `public.product_summary` (`security_invoker = true`, lecture `anon`/`authenticated`) : `product_id, brand, title, cover_url, created_at, min_price` (plus petit prix d'offre active), `best_gap` (plus grand ecart entre l'offre la plus chere et la moins chere d'une meme variante), `nb_partners` (marchands distincts aux offres actives), `nb_variants` (variantes ayant une offre active), `category_ids uuid[]`. Un produit sans offre active n'y figure pas.
 - `GET /api/v1/products` : parametres `q` (<= 100 car.), `category` (uuid), `brand` (<= 60 car.), `min_price`, `max_price` (>= 0), `multi` (`true` = `nb_partners >= 2`), `sort` (`price_asc` | `price_desc` | `gap_desc` | `newest`, defaut `gap_desc`), `page` (>= 1, defaut 1), `page_size` (1 a 48, defaut 24). Reponse `{ items: ProductSummary[], total, page, page_size }`. Parametre invalide : 400.
 - `GET /api/v1/products/:id` : `{ product: { product_id, brand, title, description, designer, cover_url }, variants: [{ furniture_id, variant_label, gtin, cover_url, images: string[], attributes, size_width, size_height, size_depth, weight_kg, cached_min_price, cached_nb_offers }] }`, variantes triees par `cached_min_price` (NULL en dernier). Inconnu : 404. Produit connu sans offre active : 200 avec ses variantes (`cached_nb_offers = 0`).
@@ -262,11 +277,13 @@ Branche `feat/products-api`.
 Branche `feat/out-redirect`.
 
 **Files:**
+
 - Create: `repositories/clickOutRepository.js`, `services/outService.js`, `controllers/outController.js`, `routes/v1/out.js`
 - Modify: `routes/v1.js`, `middlewares/rateLimit.js`, `repositories/offerRepository.js`, `docs/security-matrix.md`
 - Test: `tests/unit/outRoute.test.js`, `tests/db/out.api.db.test.js`
 
 **Interfaces :**
+
 - `GET /api/v1/out/:offerId` : identifiant non uuid -> 400 ; offre absente, non `active`, ou `url_website` qui ne commence pas par `http://` ou `https://` -> 404 ; sinon insere `click_out (offer_id, user_id)` (`user_id` si un jeton valide est present, sinon NULL ; pas d'IP ni d'agent) et repond 302 avec `Location: url_website` et `Referrer-Policy: no-referrer`.
 - `outLimiter` dans `rateLimit.js` : 60 requetes par minute et par IP.
 - `offerRepository.findActiveById(offerId): Promise<{ offer_id, url_website } | null>`.
@@ -279,11 +296,13 @@ Branche `feat/out-redirect`.
 Branche `feat/ingestion-admin-api`.
 
 **Files:**
+
 - Create: `services/ingestionAdminService.js`, `controllers/ingestionAdminController.js`, `routes/v1/adminIngestion.js`
 - Modify: `repositories/ingestionRepository.js`, `routes/v1.js`, `routes/v1/provider.js` et `services/providerService.js` (champ `is_affiliate` accepte s'il ne l'est pas deja), `docs/security-matrix.md`
 - Test: `tests/unit/adminIngestionRoutes.test.js`, `tests/db/matchCandidates.api.db.test.js`
 
 **Interfaces** (toutes `requireAuth` + `requireAdmin`, garde posee par route) :
+
 - `GET /api/v1/admin/ingestion-runs?limit=50` : `[{ ingestion_run_id, partner_name, status, started_at, finished_at, seen_count, created_count, updated_count, error_count, errors }]`, plus recentes d'abord.
 - `GET /api/v1/admin/ingestion-summary` : `[{ partner_id, partner_name, is_active, last_run_status, last_run_at, active_offers, stale_offers }]` et `uncategorized_count` (meubles dans "Autres").
 - `GET /api/v1/admin/match-candidates?status=pending` : `[{ match_candidate_id, score, reason, partner_name, external_title, external_url, price, furniture_id, furniture_title, furniture_cover_url }]`.
@@ -298,6 +317,7 @@ Branche `feat/ingestion-admin-api`.
 Branche `feat/admin-flux`.
 
 **Files:**
+
 - Create: `meubly-front/src/api/ingestionAdminApi.js`, `src/views/Admin/flux/listView.vue`
 - Modify: `src/clientapi.js`, `src/router/index.js` (route `/admin/flux`, meme garde que `/admin/providers`), lien dans le menu admin de `AppHeader.vue`, `src/views/Admin/provider/ProviderForm.vue` (case "Lien affilie")
 - Test: `meubly-front/tests/unit/adminFlux.test.js`
@@ -314,11 +334,13 @@ Contenu de l'ecran : un tableau par marchand (derniere execution, statut, offres
 Branche `feat/product-list`.
 
 **Files:**
+
 - Create: `src/api/productsApi.js`, `src/views/ProductListView.vue`, `src/components/Catalog/{ProductTile.vue, CatalogFilters.vue}`
 - Modify: `src/clientapi.js`, `src/router/index.js` (route `/produits`, non liee dans la navigation)
 - Test: `tests/unit/{productsApi,productList}.test.js`
 
 **Interfaces :**
+
 - `productsApi.js` : `listProducts(params)` (memes noms que l'API), `getProduct(id)`, `getPriceHistory(furnitureId)`, `outUrl(offerId): string` (URL absolue de `/out/:offerId`).
 - `ProductTile` : props `product: ProductSummary` ; affiche image, marque, titre, "des X EUR", "N marchands", pastille "jusqu'a -Y EUR" si `best_gap > 0` ; lien vers `/produit/<product_id>`.
 - `CatalogFilters` : `v-model` d'un objet `{ q, category, brand, min_price, max_price, multi, sort }`.
@@ -332,6 +354,7 @@ Branche `feat/product-list`.
 Branche `feat/product-page-v2`.
 
 **Files:**
+
 - Create: `src/views/ProductView.vue`, `src/components/Product/{ProductHero.vue, VariantPicker.vue, OfferList.vue, PriceHistoryChart.vue, SpecTable.vue, SimilarProducts.vue, AiScenePanel.vue}`
 - Modify: `src/router/index.js` (route `/produit/:productId`, non liee ; variante dans `?variante=<furniture_id>`), `src/components/Detail/ProductReviews.vue` seulement si une prop manque
 - Test: `tests/unit/{productView,offerList,priceHistoryChart}.test.js`, `cypress/e2e/product-v2.cy.js`
@@ -339,6 +362,7 @@ Branche `feat/product-page-v2`.
 Reference visuelle : `.superpowers/brainstorm/1023-1794158174/content/fiche-produit-v2.html` (structure, espacements, libelles). Sections et onglets collants : Prix, Historique des prix, Mise en scene IA, Avis, Infos produit.
 
 **Regles fixees :**
+
 - Variante affichee : celle de `?variante=`, sinon la moins chere. Changer de variante remplace la query sans recharger la page et recharge offres et historique.
 - `OfferList` : une ligne par offre dans l'ordre rendu par l'API ; marchand, titre de l'offre, prix, "livraison : voir le site" quand `shipping_cost` est NULL, disponibilite, "prix verifie il y a ..." (a partir de `last_seen_at`), bouton "Voir l'offre" vers `outUrl(offer_id)` en `target="_blank" rel="noopener nofollow"`. Phrase de transparence sous la liste, avec lien vers `/a-propos-des-prix`.
 - Encadre meilleur prix : prix de la premiere offre, nombre de marchands, economie = ecart avec l'offre la plus chere si au moins 2 offres.
@@ -359,6 +383,7 @@ Reference visuelle : `.superpowers/brainstorm/1023-1794158174/content/fiche-prod
 Branche `feat/prixoli-brand`.
 
 **Files:**
+
 - Create: `src/components/BrandLogo.vue`, `src/views/AboutPricesView.vue`, `meubly-front/public/favicon.svg`
 - Modify: `AppHeader.vue`, `AppFooter.vue`, `index.html` (titre, icone), `src/views/Admin/provider/listView.vue`, `src/config/themeColors.js` et `tailwind.config.js` (token `ink: #1C1B19`), `src/router/index.js` (route `/a-propos-des-prix`, liee dans le pied de page), tests et specs Cypress qui cherchent le texte "Meubly"
 - Test: `tests/unit/brand.test.js`
@@ -376,11 +401,13 @@ Texte de la page (4 paragraphes courts) : d'ou viennent les prix (releves automa
 Branche `chore/ingest-workflow`.
 
 **Files:**
+
 - Create: `.github/workflows/ingest.yml`
 - Delete: `.github/workflows/ingest-probe.yml`
 - Modify: `README.md` (section exploitation de la collecte)
 
 **Regles fixees :**
+
 - Declencheurs : `workflow_dispatch` (entree `partner`) ; le bloc `schedule` est ecrit mais commente jusqu'a la tache 14.
 - Une tache par marchand (matrice : Connox, Fleux, Nordic Nest ; The Cool Republic s'y ajoute s'il autorise l'agent), `fail-fast: false`, `timeout-minutes: 330`, `concurrency` par marchand sans annulation.
 - Horaire prevu : `0 3 * * *` (UTC).
@@ -396,11 +423,13 @@ Branche `chore/ingest-workflow`.
 Branche `feat/phase-3-switch`. **Chaque ecriture en prod de cette tache demande l'accord explicite du proprietaire juste avant.**
 
 **Files:**
+
 - Create: `supabase/migrations/<ts>_phase3_contract.sql`
 - Modify: `meubly-front/src/router/index.js`, composants `Home/*`, `SearchBar.vue`, `FavoritesView.vue`, `.github/workflows/ingest.yml` (decommenter `schedule`), `docker-compose.yml` (retrait du service `ingestion`), `supabase/seed.sql`
 - Delete: `bd/ingestion/`, `ResultatRechercheView.vue`, `ProductDetailView.vue`, `components/Detail/{ProductDetail.vue, TableComparison.vue}`, `cypress/e2e/product-detail.cy.js`, composants `Filters/*` non importes, routes et fonctions `furnitures` du back que plus rien n'appelle (verifier par `grep` avant chaque suppression)
 
 **Interfaces :**
+
 - Routes : `/resultat-recherche` et `/product-detail/:id` redirigent vers `/produits` (les anciens identifiants IKEA n'existent plus) ; la recherche de l'entete envoie vers `/produits?q=` ; les sections de l'accueil et la page Favoris pointent vers `/produit/<product_id>?variante=<furniture_id>`.
 - Migration `phase3_contract` (dans cet ordre, gardes idempotentes) : suppression des offres du partenaire IKEA `8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1` ; suppression des `furniture` sans `product_id` ; suppression du partenaire IKEA ; suppression des categories sans meuble hors les 11 racines ; `furniture.product_id` passe a NOT NULL avec `ON DELETE CASCADE` ; la migration s'arrete en erreur s'il reste un `furniture` sans `product_id`.
 

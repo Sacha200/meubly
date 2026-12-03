@@ -200,6 +200,7 @@ figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: 
         <span class="path">meubly-back/ingestion/adapters/index.js</span>
         <p>Un registre : la tâche 4 lira <code>partner.adapter</code> (« shopify » ou « nordicnest ») et prendra <code>adapters[partner.adapter]</code>. Les commentaires <code>@typedef</code> décrivent le format, et l'éditeur s'en sert pour l'autocomplétion.</p>
 <pre><code class="language-javascript">// Adaptateurs de collecte, choisis par partner.adapter. Tous respectent le contrat ci-dessous.
+import { nordicnest } from "./nordicnest.js";
 import { shopify } from "./shopify.js";
 
 /**
@@ -226,7 +227,7 @@ import { shopify } from "./shopify.js";
  * @typedef {Object} AdapterCtx
  * @property {object} config                              partner.adapter_config
  * @property {(url: string) =&gt; Promise&lt;string&gt;} fetchText  en pratique createPoliteFetch()
- * @property {Map&lt;string, { updatedAt: string, gtins: Record&lt;string, string|null&gt; }&gt;} [knownPages]
+ * @property {Map&lt;string, { updatedAt: string|null, lastSeenAt: string, gtins: Record&lt;string, string|null&gt; }&gt;} [knownPages]
  */
 
 /**
@@ -235,7 +236,7 @@ import { shopify } from "./shopify.js";
  * @property {(ctx: AdapterCtx, brands: Set&lt;string&gt;) =&gt; AsyncGenerator&lt;ScrapedItem&gt;} listItems
  */
 
-export const adapters = { shopify };</code></pre>
+export const adapters = { shopify, nordicnest };</code></pre>
         <ul class="notes">
           <li><b>pageUpdatedAt</b><span>Ajouté au contrat du plan. La tâche 4 l'enregistre avec l'article, ce qui permet de reconstruire <code>knownPages</code> au passage suivant.</span></li>
           <li><b>nordicnest</b><span>La seconde clé du registre arrive à la tâche 5.</span></li>

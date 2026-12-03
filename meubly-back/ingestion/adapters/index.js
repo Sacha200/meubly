@@ -1,4 +1,5 @@
 // Adaptateurs de collecte, choisis par partner.adapter. Tous respectent le contrat ci-dessous.
+import { nordicnest } from "./nordicnest.js";
 import { shopify } from "./shopify.js";
 
 /**
@@ -25,7 +26,7 @@ import { shopify } from "./shopify.js";
  * @typedef {Object} AdapterCtx
  * @property {object} config                              partner.adapter_config
  * @property {(url: string) => Promise<string>} fetchText  en pratique createPoliteFetch()
- * @property {Map<string, { updatedAt: string, gtins: Record<string, string|null> }>} [knownPages]
+ * @property {Map<string, { updatedAt: string|null, lastSeenAt: string, gtins: Record<string, string|null> }>} [knownPages]
  */
 
 /**
@@ -34,4 +35,4 @@ import { shopify } from "./shopify.js";
  * @property {(ctx: AdapterCtx, brands: Set<string>) => AsyncGenerator<ScrapedItem>} listItems
  */
 
-export const adapters = { shopify };
+export const adapters = { shopify, nordicnest };

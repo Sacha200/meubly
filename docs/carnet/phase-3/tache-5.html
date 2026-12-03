@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tâche 5, adaptateur Nordic Nest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : page de documentation sobre, sommaire a gauche sur grand ecran, une colonne sur telephone. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #8a6a1f;
+  --code-bg: #f6f8fa;
+  --ok: #1a7f37;
+  --warn-soft: #fff8e6;
+  --warn: #8a5a00;
+  --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-com: #6e7781; --tk-fn: #8250df;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 3rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3.5rem;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+nav.toc .sub a { padding-left: .9rem; font-size: .82rem; }
+main { min-width: 0; display: grid; gap: 3rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-body); text-wrap: balance; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 1.9rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1rem; font-weight: 600; }
+section { display: grid; gap: .9rem; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .8rem; color: var(--muted); }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+.chip { font-size: .85rem; color: var(--muted); }
+.chip.ok { color: var(--ok); }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); font-weight: 500; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .7rem; max-width: 70ch; }
+ol.steps li::marker { color: var(--muted); }
+ol.steps strong { display: block; font-weight: 500; }
+ol.steps span { color: var(--muted); }
+.file { display: grid; gap: .75rem; padding-top: 1.5rem; }
+.file .path { font: .8rem var(--f-mono); color: var(--muted); }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 1rem 1.1rem; font: .83rem/1.6 var(--f-mono); tab-size: 2; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.notes { display: grid; margin: 0; padding: 0; list-style: none; max-width: 72ch; }
+.notes li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font: 500 .8rem/1.6 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.notes span { color: var(--muted); }
+@media (max-width: 560px) { .notes li { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+.callout { border-radius: 6px; padding: .9rem 1.1rem; display: grid; gap: .4rem; }
+.callout.warn { background: var(--warn-soft); }
+.callout.warn .eyebrow { color: var(--warn); font-weight: 500; }
+.fix { display: grid; gap: .6rem; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.cmd code { overflow-wrap: anywhere; }
+.cmd .chip { white-space: nowrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string, .hljs-regexp { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: var(--tk-fn); }
+.hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
+.back { font-size: .85rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#site">Ce que montre le site</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#modules">Le code</a></li>
+      <li class="sub"><a href="#nordicnest">nordicnest.js</a></li>
+      <li class="sub"><a href="#repo">knownPages</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#essai">Essai réel</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 5 : l'adaptateur Nordic Nest</h1>
+      <p class="lede">Un troisième marchand, qui n'est pas sur Shopify. Avec lui, les marques communes passent de 13 (Connox et Fleux) à environ 80.</p>
+      <div class="meta">
+        <span class="chip ok">PR #33</span>
+        <span class="chip">feat/ingestion-nordicnest</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p>Nordic Nest n'a pas de catalogue en JSON. Il publie en revanche un <b>plan du site</b> (sitemap) qui liste toutes ses fiches, et chaque fiche contient un bloc <b>JSON-LD</b> : des données structurées destinées aux moteurs de recherche, avec prix, EAN, disponibilité et images de chaque variante. L'adaptateur lit le plan du site pour trouver les fiches, puis le JSON-LD de chaque fiche.</p>
+      <p>Le catalogue est trop grand pour être lu en une fois : 19 541 fiches dans les marques communes, soit environ 11 h à 2 secondes par page. La lecture se fait donc <b>par roulement</b>, 8000 fiches au plus par collecte.</p>
+    </section>
+
+    <section id="site">
+      <h2>Ce que montre le site</h2>
+      <ul class="notes">
+        <li><b>Plan du site</b><span><code>/api/sitemap/fr-fr/sitemapindex.xml</code> renvoie 13 sous-plans. Le premier liste les pages qui ne sont pas des produits (designers, rayons), les 12 autres les fiches.</span></li>
+        <li><b>Fiches et rayons</b><span>Une fiche HAY et un rayon « serviettes HAY » ont la même forme d'adresse : <code>/marques-de-design/hay/&lt;x&gt;/</code>. Seules les fiches ont des balises <code>&lt;image:image&gt;</code> dans le plan du site : c'est le filtre retenu. Sans lui, le premier essai réel lisait 6 pages de rayon sur 6.</span></li>
+        <li><b>JSON-LD</b><span>Un tableau : un objet <code>Product</code> par variante, plus un <code>BreadcrumbList</code> (le fil d'Ariane). Le <code>name</code> vaut « Titre, Variante » ; le dernier élément du fil d'Ariane donne le titre seul.</span></li>
+        <li><b>Prix</b><span>Dans <code>offers.priceSpecification</code> : l'entrée sans <code>priceType</code> est le prix de vente, l'autre le prix barré (jamais repris).</span></li>
+        <li><b>Marques</b><span>375 marques. Les adresses ne suivent pas toujours le nom : &amp;Tradition est sous <code>tradition</code>.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-back/ingestion/adapters/nordicnest.js</code></td><td>Nouveau : l'adaptateur</td></tr>
+            <tr><td><code>meubly-back/ingestion/adapters/index.js</code></td><td>Clé <code>nordicnest</code> au registre, <code>lastSeenAt</code> dans le contrat</td></tr>
+            <tr><td><code>meubly-back/repositories/ingestionRepository.js</code></td><td><code>knownPages</code> rend la date de dernière lecture</td></tr>
+            <tr><td><code>meubly-back/tests/unit/ingestion/nordicnest.test.js</code></td><td>7 tests</td></tr>
+            <tr><td><code>meubly-back/tests/db/ingestion.db.test.js</code></td><td>1 test de plus</td></tr>
+            <tr><td><code>meubly-back/tests/fixtures/ingestion/nordicnest/*</code></td><td>Extraits réels réduits : index, un plan du site, une fiche HAY à 3 variantes</td></tr>
+            <tr><td><code>meubly-back/.prettierignore</code></td><td>Les fixtures HTML ne sont pas reformatées</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="modules">
+      <h2>Le code</h2>
+      <p>Le code ci-dessous est copié automatiquement depuis les fichiers du dépôt.</p>
+
+      <article class="file" id="nordicnest">
+        <h3>nordicnest.js</h3>
+        <span class="path">meubly-back/ingestion/adapters/nordicnest.js</span>
+<pre><code class="language-javascript">// Adaptateur Nordic Nest : fiches listees par le plan du site, lues dans le JSON-LD de chaque page.
+import { pickGtin } from "../gtin.js";
+import { normText } from "../text.js";
+import { HttpError } from "../politeFetch.js";
+
+const MAX_IMAGES = 6;
+const MAX_DESCRIPTION = 900;
+const BRAND_PAGE = /\/marques-de-design\/([^/]+)\/[^/?#]+\/$/;
+const AVAILABILITY = {
+  InStock: "in_stock",
+  LimitedAvailability: "in_stock",
+  OutOfStock: "out_of_stock",
+  SoldOut: "out_of_stock",
+  Discontinued: "out_of_stock",
+};
+
+const locs = (xml) =&gt;
+  [...xml.matchAll(/&lt;loc&gt;([^&lt;]+)&lt;\/loc&gt;/g)].map((m) =&gt; m[1].replace(/&amp;amp;/g, "&amp;"));
+
+/** Marque d'une URL de fiche, normalisee ; null pour les designers, rayons et pages de marque. */
+function brandOf(url) {
+  const match = BRAND_PAGE.exec(url);
+  return match ? normText(match[1].replace(/-+/g, " ")) : null;
+}
+
+/** Fiches produit d'un plan du site : seules elles portent des images (pas les pages de rayon). */
+const productLocs = (xml) =&gt;
+  xml
+    .split("&lt;url&gt;")
+    .slice(1)
+    .filter((entry) =&gt; entry.includes("&lt;image:image&gt;"))
+    .flatMap(locs);
+
+/** URL des fiches de marque, sur tous les plans du site. */
+async function brandPages({ config, fetchText }) {
+  const pages = [];
+  for (const sitemap of locs(await fetchText(config.baseUrl + config.sitemapIndex))) {
+    pages.push(...productLocs(await fetchText(sitemap)).filter(brandOf));
+  }
+  return pages;
+}
+
+/** Objets JSON-LD de la page, a plat ; un bloc illisible est ignore. */
+function jsonLd(html) {
+  return [...html.matchAll(/&lt;script[^&gt;]*application\/ld\+json[^&gt;]*&gt;([\s\S]*?)&lt;\/script&gt;/g)].flatMap(
+    ([, json]) =&gt; {
+      try {
+        return [].concat(JSON.parse(json));
+      } catch {
+        return [];
+      }
+    }
+  );
+}
+
+/** Prix de vente : la specification sans priceType (l'autre est le prix barre). */
+function priceOf(offer) {
+  const spec = [].concat(offer?.priceSpecification ?? []).find((s) =&gt; !s.priceType);
+  return Number(offer?.price ?? spec?.price);
+}
+
+/** Une fiche -&gt; un ScrapedItem par variante (un Product par variante dans le JSON-LD). */
+function* toItems(pageUrl, html) {
+  const objects = jsonLd(html);
+  const crumbs = objects.find((o) =&gt; o["@type"] === "BreadcrumbList")?.itemListElement ?? [];
+  const title = crumbs.at(-1)?.name;
+  const categoryHint =
+    crumbs
+      .slice(0, -1)
+      .map((c) =&gt; c.name)
+      .join(" &gt; ") || null;
+  for (const product of objects.filter((o) =&gt; o["@type"] === "Product")) {
+    const offer = [].concat(product.offers ?? [])[0];
+    const price = priceOf(offer);
+    if (!product.sku || !(price &gt; 0)) continue;
+    const name = String(product.name ?? "");
+    const productTitle = title &amp;&amp; name.startsWith(title) ? title : name;
+    yield {
+      externalId: String(product.sku),
+      pageId: new URL(pageUrl).pathname,
+      pageUpdatedAt: null,
+      url: product.url ?? pageUrl,
+      brand: product.brand?.name ?? product.manufacturer ?? "",
+      productTitle,
+      variantLabel: name.slice(productTitle.length).replace(/^,\s*/, ""),
+      gtin: pickGtin(product.gtin, product.gtin13, product.gtin8),
+      manufacturerRef: null,
+      price,
+      availability: AVAILABILITY[String(offer?.availability).split("/").pop()] ?? "unknown",
+      images: []
+        .concat(product.image ?? [])
+        .filter((src) =&gt; !src.includes("?"))
+        .slice(0, MAX_IMAGES),
+      description: product.description
+        ? String(product.description).slice(0, MAX_DESCRIPTION)
+        : null,
+      attributes: {},
+      weightKg: null,
+      categoryHint,
+    };
+  }
+}
+
+/** @type {import("./index.js").Adapter} */
+export const nordicnest = {
+  async listBrands(ctx) {
+    return new Set((await brandPages(ctx)).map(brandOf));
+  },
+
+  /**
+   * Lecture par roulement : fiches jamais vues d'abord, puis les plus anciennes,
+   * dans la limite de maxPagesPerRun (le catalogue entier ne tient pas dans une execution).
+   */
+  async *listItems(ctx, brands) {
+    const lastSeen = (url) =&gt; ctx.knownPages?.get(new URL(url).pathname)?.lastSeenAt ?? "";
+    const pages = (await brandPages(ctx))
+      .filter((url) =&gt; brands.has(brandOf(url)))
+      .sort((a, b) =&gt; lastSeen(a).localeCompare(lastSeen(b)))
+      .slice(0, ctx.config.maxPagesPerRun ?? Infinity);
+    for (const url of pages) {
+      let html;
+      try {
+        html = await ctx.fetchText(url);
+      } catch (error) {
+        // Fiche retiree depuis le plan du site : on passe ; un blocage ou une panne arrete tout.
+        if (error instanceof HttpError &amp;&amp; [404, 410].includes(error.status)) continue;
+        throw error;
+      }
+      yield* toItems(url, html);
+    }
+  },
+};</code></pre>
+        <ul class="notes">
+          <li><b>BRAND_PAGE</b><span>Exactement deux niveaux après <code>/marques-de-design/</code> : la page de la marque elle-même (un seul niveau) est écartée.</span></li>
+          <li><b>productLocs</b><span>Découpe le XML par <code>&lt;url&gt;</code> et garde les entrées qui ont une image. Pas de bibliothèque XML : deux expressions régulières suffisent pour ce format fixe.</span></li>
+          <li><b>jsonLd</b><span>Un bloc illisible est ignoré au lieu de faire échouer la fiche ; <code>[].concat</code> accepte un objet seul ou un tableau.</span></li>
+          <li><b>AVAILABILITY</b><span><code>LimitedAvailability</code> (peu de stock) compte comme en stock. <code>BackOrder</code> (commandable, livraison retardée) donne « unknown », par prudence.</span></li>
+          <li><b>Roulement</b><span>Tri par date de dernière lecture : une fiche jamais lue a la date vide, qui passe avant toutes les autres. Puis <code>slice</code> à <code>maxPagesPerRun</code>.</span></li>
+          <li><b>404 / 410</b><span>Une fiche retirée depuis le plan du site est passée. Toute autre erreur (blocage, panne) arrête la collecte, qui est alors marquée en échec et n'expire aucune offre.</span></li>
+          <li><b>pageUpdatedAt</b><span>Toujours <code>null</code> : les dates du plan du site ne suivent pas les changements de prix, elles ne servent donc pas à sauter une fiche.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="repo">
+        <h3>knownPages (ingestionRepository.js)</h3>
+        <span class="path">meubly-back/repositories/ingestionRepository.js</span>
+        <p>La fonction lit maintenant aussi <code>last_seen_at</code> et garde, par page, la date la plus récente. Elle ne saute plus les pages sans date de modification : ce sont justement toutes celles de Nordic Nest. Pour Shopify rien ne change, le champ est simplement ignoré.</p>
+      </article>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+      <p>Même principe qu'à la tâche 3 : <code>makeCtx</code> sert les fixtures selon l'URL, et <code>override</code> remplace une réponse par un autre texte ou par une erreur.</p>
+<pre><code class="language-javascript">import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { adapters } from "../../../ingestion/adapters/index.js";
+import { nordicnest } from "../../../ingestion/adapters/nordicnest.js";
+import { HttpError } from "../../../ingestion/politeFetch.js";
+
+const BASE = "https://www.nordicnest.fr";
+const INDEX = "/api/sitemap/fr-fr/sitemapindex.xml";
+const CHECK_30 = `${BASE}/marques-de-design/hay/serviette-check-30x30-cm/`;
+const CHECK_50 = `${BASE}/marques-de-design/hay/serviette-check-50x90-cm/`;
+const fixture = (name) =&gt;
+  readFileSync(new URL(`../../fixtures/ingestion/nordicnest/${name}`, import.meta.url), "utf8");
+const ROUTES = {
+  [BASE + INDEX]: "sitemapindex.xml",
+  [`${BASE}/api/sitemap/fr-FR/0/sitemap.xml`]: "sitemap-0.xml",
+  [CHECK_30]: "product-hay.html",
+  [CHECK_50]: "product-hay.html",
+};
+
+/** Contexte dont le reseau sert les fixtures ; `override` remplace une reponse (texte ou erreur). */
+function makeCtx({ config = {}, override = {}, knownPages } = {}) {
+  const fetchText = vi.fn(async (url) =&gt; {
+    if (url in override) {
+      if (override[url] instanceof Error) throw override[url];
+      return override[url];
+    }
+    if (!ROUTES[url]) throw new Error(`URL inattendue : ${url}`);
+    return fixture(ROUTES[url]);
+  });
+  return { config: { baseUrl: BASE, sitemapIndex: INDEX, ...config }, fetchText, knownPages };
+}
+
+async function collect(ctx, brands) {
+  const items = [];
+  for await (const item of nordicnest.listItems(ctx, new Set(brands))) items.push(item);
+  return items;
+}
+
+const pageCalls = (ctx) =&gt;
+  ctx.fetchText.mock.calls.map(([url]) =&gt; url).filter((url) =&gt; url.includes("/marques-de-design/"));
+
+describe("adaptateur nordicnest", () =&gt; {
+  it("est enregistre sous la cle nordicnest", () =&gt; {
+    expect(adapters.nordicnest).toBe(nordicnest);
+  });
+
+  it("tire les marques des fiches produit, sans designers, rayons ni pages de marque", async () =&gt; {
+    const brands = await nordicnest.listBrands(makeCtx());
+    expect([...brands].sort()).toEqual(["hay", "muuto", "tradition"]);
+  });
+
+  it("ne lit que les fiches des marques demandees", async () =&gt; {
+    const ctx = makeCtx();
+    await collect(ctx, ["hay"]);
+    expect(pageCalls(ctx)).toEqual([CHECK_30, CHECK_50]);
+  });
+
+  it("rend une variante par Product du JSON-LD", async () =&gt; {
+    const items = await collect(makeCtx({ config: { maxPagesPerRun: 1 } }), ["hay"]);
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatchObject({
+      externalId: "511776-01",
+      pageId: "/marques-de-design/hay/serviette-check-30x30-cm/",
+      pageUpdatedAt: null,
+      url: `${CHECK_30}?variantId=511776-01`,
+      brand: "HAY",
+      productTitle: "Serviette Check 30x30 cm",
+      variantLabel: "Cappuccino",
+      gtin: "5710441358671",
+      price: 7.95,
+      availability: "unknown",
+      categoryHint: "Tapis &amp; textiles &gt; Linges de salles de bains &gt; Serviettes de toilette",
+    });
+    expect(items[1].availability).toBe("in_stock");
+    expect(items[0].images).toHaveLength(2);
+    expect(items[0].images.every((src) =&gt; !src.includes("?"))).toBe(true);
+  });
+
+  it("ne rend rien, sans erreur, pour un JSON-LD absent ou illisible", async () =&gt; {
+    const override = {
+      [CHECK_30]: "&lt;html&gt;&lt;body&gt;Rien&lt;/body&gt;&lt;/html&gt;",
+      [CHECK_50]: '&lt;script type="application/ld+json"&gt;{ pas du json&lt;/script&gt;',
+    };
+    expect(await collect(makeCtx({ override }), ["hay"])).toEqual([]);
+  });
+
+  it("lit d'abord les fiches jamais vues, dans la limite de maxPagesPerRun", async () =&gt; {
+    const knownPages = new Map([
+      [new URL(CHECK_30).pathname, { updatedAt: null, lastSeenAt: "2026-12-01T00:00:00Z" }],
+    ]);
+    const ctx = makeCtx({ config: { maxPagesPerRun: 1 }, knownPages });
+    await collect(ctx, ["hay"]);
+    expect(pageCalls(ctx)).toEqual([CHECK_50]);
+  });
+
+  it("passe une fiche retiree (404) mais s'arrete sur une autre erreur", async () =&gt; {
+    const gone = makeCtx({ override: { [CHECK_30]: new HttpError(404, CHECK_30) } });
+    expect(await collect(gone, ["hay"])).toHaveLength(3);
+    const down = makeCtx({ override: { [CHECK_30]: new HttpError(500, CHECK_30) } });
+    await expect(collect(down, ["hay"])).rejects.toThrow("HTTP 500");
+  });
+});</code></pre>
+      <ul class="notes">
+        <li><b>marques</b><span>Le plan du site de test contient un designer, un rayon, une page de marque et un rayon HAY sans image : seules hay, muuto et tradition sortent.</span></li>
+        <li><b>roulement</b><span>La fiche 30x30 est connue, la 50x90 jamais vue : avec une page par collecte, seule la 50x90 est lue.</span></li>
+        <li><b>404 / 500</b><span>Une 404 sur la première fiche laisse passer les 3 variantes de la seconde ; une 500 rejette.</span></li>
+        <li><b>Contrôle</b><span>Inverser le tri ou retirer le cas 404 fait bien échouer le test correspondant.</span></li>
+      </ul>
+    </section>
+
+    <section id="essai">
+      <h2>Essai réel</h2>
+      <p>Nordic Nest ajouté comme marchand dans la base locale, puis <code>npm run ingest -- --partner "Nordic Nest" --brand hay</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mesure (après 19 min)</th><th>Valeur</th></tr></thead>
+          <tbody>
+            <tr><td>Fiches HAY lues</td><td>403, environ 3 s par fiche, aucune erreur</td></tr>
+            <tr><td>Variantes enregistrées</td><td>773</td></tr>
+            <tr><td>Meubles déjà connus (Connox, Fleux) qui gagnent une offre Nordic Nest</td><td>375</td></tr>
+            <tr><td>Meubles vendus par 2 marchands ou plus</td><td>166 avant, 526 après</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>La collecte a continué après ces mesures : elles suffisent à montrer que le rapprochement par EAN marche avec un troisième marchand.</p>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">177 verts · 21 fichiers</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">88 verts · 10 fichiers</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Vérifier sur le vrai site.</b> Les tests passaient avec des fixtures inventées ; c'est l'essai réel qui a montré que les rayons avaient la même adresse que les fiches.</li>
+        <li><b>Roulement.</b> 8000 fiches par collecte, environ 4 h 30 : chaque fiche est relue en 2,4 jours, avant d'être considérée comme périmée (3 jours). À revoir après la première collecte planifiée (tâche 13).</li>
+        <li><b>Hors périmètre :</b> <code>attributes</code> et poids vides, la disponibilité <code>BackOrder</code> reste « unknown ».</li>
+        <li><b>Suite :</b> tâche 6, l'API produits et l'historique de prix.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>
