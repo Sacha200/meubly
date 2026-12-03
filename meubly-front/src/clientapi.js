@@ -6,3 +6,4 @@ export * from "./api/furnituresApi";
 export * from "./api/usersApi";
 export * from "./api/providersApi";
 export * from "./api/ingestionAdminApi";
+export * from "./api/productsApi";

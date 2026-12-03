@@ -28,6 +28,13 @@ const router = createRouter({
     { path: "/reinitialiser-mot-de-passe", name: "ResetPassword", component: ResetPasswordView },
     { path: "/verify-email", name: "VerifyEmail", component: VerifyEmailCodeView },
 
+    // Catalogue phase 3 (non lie dans la navigation avant la bascule)
+    {
+      path: "/produits",
+      name: "Products",
+      component: () => import("../views/ProductListView.vue"),
+    },
+
     // Routes d'administration - Utilisateurs
     {
       path: "/admin/users",

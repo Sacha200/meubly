@@ -1,0 +1,100 @@
+<title>Tâche 10, liste des produits</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#vue">La vue</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 10 : la liste des produits</h1>
+      <p class="lede">La page <code>/produits</code> : une tuile par produit, avec le prix le plus bas, le nombre de marchands et l'économie possible. Pas encore liée dans le menu : elle remplacera l'ancien catalogue à la bascule (tâche 14).</p>
+      <div class="meta">
+        <span class="chip ok">PR #38</span>
+        <span class="chip">feat/product-list</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Tuile</b><span>Image, marque, titre, « Dès X € », « N marchands », pastille « jusqu'à −Y € » quand deux marchands vendent la même variante à des prix différents.</span></li>
+        <li><b>Filtres</b><span>Recherche, prix min et max, tri (plus grosse économie par défaut), catégories en pastilles, « Vendus par 2 marchands ou plus ».</span></li>
+        <li><b>URL</b><span>Filtres et page vivent dans l'adresse : un lien se partage, et le bouton retour du navigateur revient au filtre précédent. Changer un filtre repart de la page 1.</span></li>
+        <li><b>États</b><span>Chargement, liste vide (« Aucun produit ne correspond »), erreur avec bouton « Réessayer ».</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-front/src/api/productsApi.js</code></td><td><code>listProducts</code>, <code>getProduct</code>, <code>getPriceHistory</code>, <code>outUrl</code></td></tr>
+            <tr><td><code>meubly-front/src/views/ProductListView.vue</code></td><td>La page</td></tr>
+            <tr><td><code>meubly-front/src/components/Catalog/ProductTile.vue</code></td><td>Une tuile</td></tr>
+            <tr><td><code>meubly-front/src/components/Catalog/CatalogFilters.vue</code></td><td>Les filtres</td></tr>
+            <tr><td><code>src/api/categoryApi.js</code>, <code>src/router/index.js</code>, <code>src/clientapi.js</code></td><td><code>listCategories</code>, route <code>/produits</code>, export</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="vue">
+      <h2>La vue</h2>
+<pre><code class="language-html">{{code:meubly-front/src/views/ProductListView.vue}}</code></pre>
+      <ul class="notes">
+        <li><b>filters</b><span>Calculés depuis <code>route.query</code> : l'URL est la seule source. <code>watch(route.query)</code> relance le chargement à chaque changement.</span></li>
+        <li><b>Saisie</b><span>La recherche et les prix partent à la validation (Entrée ou sortie du champ), pas à chaque touche : pas de rafale d'appels.</span></li>
+      </ul>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+<pre><code class="language-javascript">{{code:meubly-front/tests/unit/productList.test.js}}</code></pre>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">85 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run build</code><span class="chip ok">OK</span></div>
+        <div class="cmd"><code>/produits</code> dans Chrome, 1280 et 375 px<span class="chip ok">370 produits à 2 marchands</span></div>
+      </div>
+      <p>Vérifié dans Chrome sur la stack locale : filtre « Luminaires », tri par prix croissant, pages 2 et 3, bouton retour. La première capture a montré un défaut : en thème sombre, titres et prix étaient en gris foncé sur fond noir. Corrigé avec les classes <code>dark:</code> déjà utilisées ailleurs dans le site.</p>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Données réelles.</b> En tête de liste, la table Palissade de HAY : 1 432,40 € chez Connox, 1 979 € chez Nordic Nest, même EAN.</li>
+        <li><b>Hors périmètre :</b> pas de champ « marque » visible (le paramètre <code>brand</code> de l'URL fonctionne) ; une tuile mène à <code>/produit/…</code>, la fiche de la tâche 11.</li>
+        <li><b>Suite :</b> correctif de l'écran Flux (regroupement et pagination), puis tâche 11, la fiche produit v2.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>
