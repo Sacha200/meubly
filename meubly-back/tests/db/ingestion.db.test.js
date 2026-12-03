@@ -209,6 +209,16 @@ describe("collecte (base locale)", () => {
     expect(status[oldId]).toBe("removed");
   });
 
+  it("donne la date de derniere lecture de chaque page, meme sans date de modification", async () => {
+    const page = item({ pageId: "/fiche-nn/", pageUpdatedAt: null, gtin: ean() });
+    await run(shopA, [page]);
+
+    const known = (await repo.knownPages(shopA.partner_id)).get("/fiche-nn/");
+    expect(known.updatedAt).toBeNull();
+    expect(Date.now() - new Date(known.lastSeenAt).getTime()).toBeLessThan(60_000);
+    expect(known.gtins[page.externalId]).toBe(page.gtin);
+  });
+
   it("enregistre chaque execution avec ses compteurs", async () => {
     const gtin = ean();
     await run(shopA, [item({ gtin }), item()]);

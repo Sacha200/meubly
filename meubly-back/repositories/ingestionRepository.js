@@ -257,8 +257,9 @@ export const ingestionRepository = {
   },
 
   /**
-   * Pages deja lues chez ce marchand, pour que l'adaptateur saute celles qui n'ont pas change.
-   * @returns {Promise<Map<string, { updatedAt: string, gtins: Record<string, string|null> }>>}
+   * Pages deja lues chez ce marchand : l'adaptateur saute celles qui n'ont pas change (updatedAt)
+   * ou relit d'abord les plus anciennes (lastSeenAt).
+   * @returns {Promise<Map<string, { updatedAt: string|null, lastSeenAt: string, gtins: Record<string, string|null> }>>}
    */
   async knownPages(partnerId) {
     const pages = new Map();
@@ -266,14 +267,19 @@ export const ingestionRepository = {
       const rows = must(
         await supabase
           .from("partner_product")
-          .select("raw_payload")
+          .select("raw_payload, last_seen_at")
           .eq("partner_id", partnerId)
           .order("partner_product_id")
           .range(from, from + PAGE - 1)
       );
-      for (const { raw_payload: item } of rows) {
-        if (!item?.pageUpdatedAt) continue;
-        const page = pages.get(item.pageId) ?? { updatedAt: item.pageUpdatedAt, gtins: {} };
+      for (const { raw_payload: item, last_seen_at: lastSeenAt } of rows) {
+        if (!item?.pageId) continue;
+        const page = pages.get(item.pageId) ?? {
+          updatedAt: item.pageUpdatedAt ?? null,
+          lastSeenAt,
+          gtins: {},
+        };
+        if (lastSeenAt > page.lastSeenAt) page.lastSeenAt = lastSeenAt;
         page.gtins[item.externalId] = item.gtin;
         pages.set(item.pageId, page);
       }
