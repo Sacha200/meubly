@@ -350,8 +350,9 @@ Branche `feat/product-list`.
 - `CatalogFilters` : `v-model` d'un objet `{ q, category, brand, min_price, max_price, multi, sort }`.
 - Les filtres et la page vivent dans la query de l'URL (lien partageable, retour arriere correct).
 
-- [ ] **Step 1 : tests en echec :** `listProducts({ q: "hay", page: 2 })` appelle `/products?q=hay&page=2` ; la vue affiche une tuile par produit recu ; etat vide "Aucun produit ne correspond" ; etat d'erreur avec bouton "Reessayer" ; changer le tri met a jour la query et relance l'appel avec `page=1` ; pagination : le bouton "Suivant" est desactive sur la derniere page.
-- [ ] **Step 2 :** echec. **Step 3 :** implementer selon la liste du prototype (`.superpowers/spike-phase3/proto/index.html`). **Step 4 :** tests, lint, build verts ; verification visuelle a 375 px et 1280 px, navigation clavier. Commit, PR.
+- [x] **Step 1 : tests en echec :** `listProducts({ q: "hay", page: 2 })` appelle `/products?q=hay&page=2` ; la vue affiche une tuile par produit recu ; etat vide "Aucun produit ne correspond" ; etat d'erreur avec bouton "Reessayer" ; changer le tri met a jour la query et relance l'appel avec `page=1` ; pagination : le bouton "Suivant" est desactive sur la derniere page.
+- [x] **Step 2 :** echec. **Step 3 :** implementer selon la liste du prototype (`.superpowers/spike-phase3/proto/index.html`). **Step 4 :** tests, lint, build verts ; verification visuelle a 375 px et 1280 px, navigation clavier. Commit, PR.
+  - Fait : 10 tests (4 API, 6 vue), 85 verts, lint 0 erreur, build OK. Verification visuelle a 1280 et 375 px sur la stack locale (370 produits a 2 marchands) : textes illisibles en theme sombre, corriges (classes `dark:`). `CatalogFilters` recoit aussi `categories` (racines, via `listCategories` ajoute a `categoryApi.js`). Pas de champ marque dans les filtres (le parametre `brand` de l'URL reste lu).
 
 ### Task 11: Fiche produit v2
 
