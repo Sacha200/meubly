@@ -129,6 +129,8 @@ describe("decisions de rapprochement via l'API (base locale)", () => {
     expect(res.status).toBe(200);
     expect(res.body.find((c) => c.match_candidate_id === id)).toMatchObject({
       partner_name: TAG,
+      partner_product_id: expect.any(String),
+      variant_label: null,
       price: 333,
       furniture_id: NOYER,
       furniture_title: "Chaise Demo noyer",
