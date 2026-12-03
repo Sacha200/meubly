@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tâche 6, API produits et historique de prix</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : page de documentation sobre, sommaire a gauche sur grand ecran, une colonne sur telephone. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #8a6a1f;
+  --code-bg: #f6f8fa;
+  --ok: #1a7f37;
+  --warn-soft: #fff8e6;
+  --warn: #8a5a00;
+  --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-com: #6e7781; --tk-fn: #8250df;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 3rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3.5rem;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+nav.toc .sub a { padding-left: .9rem; font-size: .82rem; }
+main { min-width: 0; display: grid; gap: 3rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-body); text-wrap: balance; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 1.9rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1rem; font-weight: 600; }
+section { display: grid; gap: .9rem; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .8rem; color: var(--muted); }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+.chip { font-size: .85rem; color: var(--muted); }
+.chip.ok { color: var(--ok); }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); font-weight: 500; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .7rem; max-width: 70ch; }
+ol.steps li::marker { color: var(--muted); }
+ol.steps strong { display: block; font-weight: 500; }
+ol.steps span { color: var(--muted); }
+.file { display: grid; gap: .75rem; padding-top: 1.5rem; }
+.file .path { font: .8rem var(--f-mono); color: var(--muted); }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 1rem 1.1rem; font: .83rem/1.6 var(--f-mono); tab-size: 2; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.notes { display: grid; margin: 0; padding: 0; list-style: none; max-width: 72ch; }
+.notes li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font: 500 .8rem/1.6 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.notes span { color: var(--muted); }
+@media (max-width: 560px) { .notes li { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+.callout { border-radius: 6px; padding: .9rem 1.1rem; display: grid; gap: .4rem; }
+.callout.warn { background: var(--warn-soft); }
+.callout.warn .eyebrow { color: var(--warn); font-weight: 500; }
+.fix { display: grid; gap: .6rem; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.cmd code { overflow-wrap: anywhere; }
+.cmd .chip { white-space: nowrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string, .hljs-regexp { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: var(--tk-fn); }
+.hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
+.back { font-size: .85rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#routes">Les routes</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#vue">La vue SQL</a></li>
+      <li><a href="#modules">Le code</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 6 : l'API produits et l'historique de prix</h1>
+      <p class="lede">Ce que le front lira pour la liste et la fiche produit v2 : des produits (et non plus des meubles isolés), leurs variantes, et l'évolution du prix chez chaque marchand.</p>
+      <div class="meta">
+        <span class="chip ok">PR #34</span>
+        <span class="chip">feat/products-api</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p>La collecte range chaque article en <b>produit</b> (« Chaise Demo ») et en <b>variantes</b> (chêne, noyer), chacune avec ses offres. La liste doit montrer un produit par ligne, avec son prix le plus bas, le nombre de marchands et l'écart de prix le plus intéressant. Un produit dont toutes les offres sont périmées disparaît de la liste, mais sa fiche reste consultable.</p>
+    </section>
+
+    <section id="routes">
+      <h2>Les routes</h2>
+      <ul class="notes">
+        <li><b>GET /api/v1/products</b><span>Filtres <code>q</code>, <code>category</code>, <code>brand</code>, <code>min_price</code>, <code>max_price</code>, <code>multi=true</code> (2 marchands ou plus) ; tri <code>gap_desc</code> par défaut, <code>price_asc</code>, <code>price_desc</code>, <code>newest</code> ; pages de 24 (48 au plus). Un paramètre invalide donne 400 sans toucher la base.</span></li>
+        <li><b>GET /api/v1/products/:id</b><span>Le produit et ses variantes, la moins chère d'abord, avec leurs images. 404 si inconnu.</span></li>
+        <li><b>GET /api/v1/furnitures/:id/price-history</b><span>Une série de points par marchand, offres actives seulement, 365 jours au plus.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>supabase/migrations/20261203143452_product_summary.sql</code></td><td>Vue <code>product_summary</code></td></tr>
+            <tr><td><code>meubly-back/repositories/productRepository.js</code></td><td>Liste filtrée et détail</td></tr>
+            <tr><td><code>meubly-back/repositories/priceHistoryRepository.js</code></td><td>Prix observés d'un meuble</td></tr>
+            <tr><td><code>meubly-back/services/productService.js</code></td><td>Valeurs par défaut, 404, regroupement par marchand</td></tr>
+            <tr><td><code>meubly-back/controllers/productController.js</code></td><td>Passe la main au service</td></tr>
+            <tr><td><code>meubly-back/routes/v1/products.js</code></td><td>Routes et validation</td></tr>
+            <tr><td><code>meubly-back/routes/v1.js</code></td><td>Branche le routeur</td></tr>
+            <tr><td><code>docs/security-matrix.md</code></td><td>Vue et routes ajoutées</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="vue">
+      <h2>La vue SQL</h2>
+<pre><code class="language-sql">-- Phase 3, tache 6 : resume d'un produit pour la liste (prix mini, ecart, marchands, variantes).
+-- Seules les offres actives comptent ; un produit sans offre active n'apparait pas.
+-- security_invoker : la vue applique le RLS de l'appelant (offres actives pour anon). Idempotent.
+
+CREATE OR REPLACE VIEW public.product_summary
+WITH (security_invoker = true) AS
+WITH active AS (
+  SELECT f.product_id, f.furniture_id, o.partner_id, o.price
+  FROM public.offer o
+  JOIN public.furniture f ON f.furniture_id = o.furniture_id
+  WHERE o.status = 'active' AND f.product_id IS NOT NULL
+),
+variants AS (
+  -- Ecart entre l'offre la plus chere et la moins chere d'une meme variante
+  SELECT product_id, furniture_id, max(price) - min(price) AS gap
+  FROM active
+  GROUP BY product_id, furniture_id
+)
+SELECT
+  p.product_id,
+  p.brand,
+  p.title,
+  p.cover_url,
+  p.created_at,
+  a.min_price,
+  v.best_gap,
+  a.nb_partners,
+  v.nb_variants,
+  coalesce(c.category_ids, '{}'::uuid[]) AS category_ids
+FROM public.product p
+JOIN (
+  SELECT product_id, min(price) AS min_price, count(DISTINCT partner_id)::int AS nb_partners
+  FROM active
+  GROUP BY product_id
+) a ON a.product_id = p.product_id
+JOIN (
+  SELECT product_id, max(gap) AS best_gap, count(*)::int AS nb_variants
+  FROM variants
+  GROUP BY product_id
+) v ON v.product_id = p.product_id
+LEFT JOIN (
+  SELECT f.product_id, array_agg(DISTINCT fc.category_id) AS category_ids
+  FROM public.furniture_category fc
+  JOIN public.furniture f ON f.furniture_id = fc.furniture_id
+  WHERE f.product_id IS NOT NULL
+  GROUP BY f.product_id
+) c ON c.product_id = p.product_id;
+
+COMMENT ON VIEW public.product_summary IS 'Produits ayant au moins une offre active, avec prix mini, plus grand ecart par variante et nombre de marchands';
+
+REVOKE ALL ON public.product_summary FROM anon, authenticated;
+GRANT SELECT ON public.product_summary TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';</code></pre>
+      <ul class="notes">
+        <li><b>security_invoker</b><span>La vue lit les tables avec les droits de celui qui l'interroge. Un visiteur ne voit donc que les offres actives, comme partout ailleurs.</span></li>
+        <li><b>best_gap</b><span>Calculé variante par variante : comparer le chêne d'un marchand au noyer d'un autre n'aurait pas de sens.</span></li>
+        <li><b>JOIN, pas LEFT JOIN</b><span>Un produit sans offre active n'a pas de ligne dans <code>active</code> : il sort de la vue.</span></li>
+        <li><b>Vitesse</b><span>Calculée à chaque requête : 25 ms sur les 965 produits de la base locale. À surveiller quand le catalogue grossira.</span></li>
+      </ul>
+    </section>
+
+    <section id="modules">
+      <h2>Le code</h2>
+      <p>Le code ci-dessous est copié automatiquement depuis les fichiers du dépôt.</p>
+      <article class="file">
+        <h3>routes/v1/products.js</h3>
+        <span class="path">meubly-back/routes/v1/products.js</span>
+<pre><code class="language-javascript">import express from "express";
+import { param, query } from "express-validator";
+import { productController } from "../../controllers/productController.js";
+import { handleValidation, isPgUuid } from "./validation.js";
+
+const router = express.Router();
+
+const SORTS = ["price_asc", "price_desc", "gap_desc", "newest"];
+
+router.get(
+  "/products",
+  [
+    query("q").optional().isString().isLength({ max: 100 }).withMessage("Recherche trop longue."),
+    isPgUuid(query("category")).optional().withMessage("Catégorie invalide."),
+    query("brand").optional().isString().isLength({ max: 60 }).withMessage("Marque trop longue."),
+    query(["min_price", "max_price"]).optional().isFloat({ min: 0 }).withMessage("Prix invalide."),
+    query("multi").optional().isIn(["true", "false"]).withMessage("multi vaut true ou false."),
+    query("sort")
+      .optional()
+      .isIn(SORTS)
+      .withMessage(`Tri parmi : ${SORTS.join(", ")}.`),
+    query("page").optional().isInt({ min: 1 }).withMessage("La page doit être un entier positif."),
+    query("page_size")
+      .optional()
+      .isInt({ min: 1, max: 48 })
+      .withMessage("La taille de page doit être comprise entre 1 et 48."),
+  ],
+  handleValidation,
+  productController.list
+);
+
+router.get(
+  "/products/:id",
+  isPgUuid(param("id")).withMessage("Identifiant de produit invalide."),
+  handleValidation,
+  productController.getById
+);
+
+router.get(
+  "/furnitures/:id/price-history",
+  isPgUuid(param("id")).withMessage("Identifiant de meuble invalide."),
+  handleValidation,
+  productController.priceHistory
+);
+
+export default router;</code></pre>
+      </article>
+      <article class="file">
+        <h3>productService.js</h3>
+        <span class="path">meubly-back/services/productService.js</span>
+<pre><code class="language-javascript">import { productRepository } from "../repositories/productRepository.js";
+import { priceHistoryRepository } from "../repositories/priceHistoryRepository.js";
+import { httpError } from "../utils/httpError.js";
+
+const HISTORY_DAYS = 365;
+
+/** Nombre ou undefined pour un parametre de requete absent. */
+const numberOrUndefined = (value) =&gt;
+  value === undefined || value === "" ? undefined : Number(value);
+
+export const productService = {
+  /**
+   * Liste paginee ; les parametres ont deja ete valides par la route.
+   * @param {Record&lt;string, string | undefined&gt;} query
+   */
+  async list(query) {
+    const page = numberOrUndefined(query.page) ?? 1;
+    const pageSize = numberOrUndefined(query.page_size) ?? 24;
+    const { items, total } = await productRepository.search({
+      q: query.q?.trim() || undefined,
+      category: query.category,
+      brand: query.brand?.trim() || undefined,
+      minPrice: numberOrUndefined(query.min_price),
+      maxPrice: numberOrUndefined(query.max_price),
+      multi: query.multi === "true",
+      sort: query.sort ?? "gap_desc",
+      page,
+      pageSize,
+    });
+    return { items, total, page, page_size: pageSize };
+  },
+
+  async getById(id) {
+    const found = await productRepository.findById(id);
+    if (!found) throw httpError(404, "Produit introuvable");
+    return found;
+  },
+
+  /** Une serie de points par marchand, sur les 365 derniers jours. */
+  async priceHistory(furnitureId) {
+    const since = new Date(Date.now() - HISTORY_DAYS * 24 * 3600 * 1000);
+    const rows = await priceHistoryRepository.findForFurniture(furnitureId, since);
+    const series = new Map();
+    for (const { partner_name, observed_at, price } of rows) {
+      if (!series.has(partner_name)) series.set(partner_name, []);
+      series.get(partner_name).push({ observed_at, price });
+    }
+    return { series: [...series].map(([partner_name, points]) =&gt; ({ partner_name, points })) };
+  },
+};</code></pre>
+      </article>
+      <article class="file">
+        <h3>productRepository.js</h3>
+        <span class="path">meubly-back/repositories/productRepository.js</span>
+<pre><code class="language-javascript">import { supabase } from "../supabase.js";
+
+const SORTS = {
+  price_asc: { column: "min_price", ascending: true },
+  price_desc: { column: "min_price", ascending: false },
+  gap_desc: { column: "best_gap", ascending: false },
+  newest: { column: "created_at", ascending: false },
+};
+
+const VARIANT_COLUMNS = [
+  "furniture_id, variant_label, gtin, cover_url, attributes",
+  "size_width, size_height, size_depth, weight_kg, cached_min_price, cached_nb_offers",
+  "furniture_image(url, position)",
+].join(", ");
+
+/** Echappe les jokers de ILIKE pour chercher le texte tel quel. */
+const literal = (text) =&gt; text.replace(/[\\%_]/g, (c) =&gt; `\\${c}`);
+
+export const productRepository = {
+  /**
+   * Page de produits de la vue product_summary (produits a offre active seulement).
+   * @param {{ q?: string, category?: string, brand?: string, minPrice?: number, maxPrice?: number,
+   *   multi?: boolean, sort: keyof SORTS, page: number, pageSize: number }} filters
+   * @returns {Promise&lt;{ items: object[], total: number }&gt;}
+   */
+  async search({ q, category, brand, minPrice, maxPrice, multi, sort, page, pageSize }) {
+    let query = supabase.from("product_summary").select("*", { count: "exact" });
+    if (q) query = query.ilike("title", `%${literal(q)}%`);
+    if (category) query = query.contains("category_ids", [category]);
+    if (brand) query = query.ilike("brand", literal(brand));
+    if (minPrice !== undefined) query = query.gte("min_price", minPrice);
+    if (maxPrice !== undefined) query = query.lte("min_price", maxPrice);
+    if (multi) query = query.gte("nb_partners", 2);
+
+    const { column, ascending } = SORTS[sort];
+    const from = (page - 1) * pageSize;
+    const { data, error, count } = await query
+      .order(column, { ascending, nullsFirst: false })
+      .order("product_id") // ordre stable d'une page a l'autre
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    return { items: data, total: count ?? 0 };
+  },
+
+  /**
+   * Produit et ses variantes (la moins chere d'abord, sans offre en dernier), null s'il est inconnu.
+   * @param {string} id
+   */
+  async findById(id) {
+    const { data: product, error } = await supabase
+      .from("product")
+      .select("product_id, brand, title, description, designer, cover_url")
+      .eq("product_id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!product) return null;
+
+    const { data: variants, error: variantError } = await supabase
+      .from("furniture")
+      .select(VARIANT_COLUMNS)
+      .eq("product_id", id)
+      .order("cached_min_price", { ascending: true, nullsFirst: false })
+      .order("position", { referencedTable: "furniture_image", ascending: true });
+    if (variantError) throw variantError;
+
+    return {
+      product,
+      variants: variants.map(({ furniture_image: images, ...variant }) =&gt; ({
+        ...variant,
+        images: images.map((image) =&gt; image.url),
+      })),
+    };
+  },
+};</code></pre>
+        <ul class="notes">
+          <li><b>literal</b><span>Échappe <code>%</code> et <code>_</code> : une recherche « 50% » cherche ce texte, pas « 50 suivi de n'importe quoi ».</span></li>
+          <li><b>order("product_id")</b><span>Deux produits au même prix gardent le même ordre d'une page à l'autre.</span></li>
+        </ul>
+      </article>
+      <article class="file">
+        <h3>priceHistoryRepository.js</h3>
+        <span class="path">meubly-back/repositories/priceHistoryRepository.js</span>
+<pre><code class="language-javascript">import { supabase } from "../supabase.js";
+
+export const priceHistoryRepository = {
+  /**
+   * Prix observes des offres actives d'un meuble depuis `since`, du plus ancien au plus recent.
+   * @param {string} furnitureId
+   * @param {Date} since
+   * @returns {Promise&lt;{ observed_at: string, price: number, partner_name: string }[]&gt;}
+   */
+  async findForFurniture(furnitureId, since) {
+    const { data, error } = await supabase
+      .from("price_history")
+      .select("observed_at, price, offer!inner(furniture_id, status, partner(name))")
+      .eq("offer.furniture_id", furnitureId)
+      .eq("offer.status", "active")
+      .gte("observed_at", since.toISOString())
+      .order("observed_at", { ascending: true });
+    if (error) throw error;
+    return data.map(({ observed_at, price, offer }) =&gt; ({
+      observed_at,
+      price,
+      partner_name: offer.partner?.name ?? "",
+    }));
+  },
+};</code></pre>
+      </article>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+      <p>Les tests unitaires simulent les repositories ; les tests base interrogent la vraie base locale, filtrée sur la marque « Demo Studio » du seed, car elle contient aussi les produits réels collectés.</p>
+<pre><code class="language-javascript">import request from "supertest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { adminClient } from "./helpers.js";
+
+// Seed (tache 1) : Chaise Demo (chene : Nord 320 + Sud 299 ; noyer : Nord 349) et
+// Lampe Demo (blanc : Nord 189 + Sud 179 ; noir : Sud 179), marque "Demo Studio".
+// La base locale peut contenir des produits reels : les listes sont filtrees sur la marque.
+const CHAISE = "e0000000-0000-4000-8000-000000000001";
+const LAMPE = "e0000000-0000-4000-8000-000000000002";
+const CHAISE_CHENE = "f0000000-0000-4000-8000-000000000011";
+const LAMPE_BLANC = "f0000000-0000-4000-8000-000000000021";
+const NORD = "d0000000-0000-4000-8000-000000000003";
+const DEMO = "brand=Demo%20Studio";
+
+describe("API produits (base locale)", () =&gt; {
+  let app;
+  const admin = adminClient();
+
+  /** Passe des offres en stale (ou les remet actives) ; la vue et les caches suivent. */
+  async function setStatus(filter, status) {
+    let query = admin.from("offer").update({ status });
+    for (const [column, value] of Object.entries(filter)) query = query.eq(column, value);
+    const { error } = await query;
+    if (error) throw error;
+  }
+
+  const chaiseFurniture = async () =&gt;
+    (await admin.from("furniture").select("furniture_id").eq("product_id", CHAISE)).data.map(
+      (f) =&gt; f.furniture_id
+    );
+
+  beforeAll(async () =&gt; {
+    ({ app } = await import("../../app.js"));
+  });
+
+  afterAll(async () =&gt; {
+    await setStatus({ furniture_id: LAMPE_BLANC, partner_id: NORD }, "active");
+    for (const id of await chaiseFurniture()) await setStatus({ furniture_id: id }, "active");
+  });
+
+  it("liste les 2 produits du seed avec leurs chiffres", async () =&gt; {
+    const res = await request(app).get(`/api/v1/products?${DEMO}&amp;sort=price_asc`);
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(2);
+    expect(res.body.items.map((p) =&gt; [p.title, p.min_price, p.best_gap, p.nb_partners])).toEqual([
+      ["Lampe Demo", 179, 10, 2],
+      ["Chaise Demo", 299, 21, 2],
+    ]);
+    expect(res.body.items[1]).toMatchObject({ nb_variants: 2, category_ids: [] });
+  });
+
+  it("filtre par titre", async () =&gt; {
+    const res = await request(app).get(`/api/v1/products?${DEMO}&amp;q=chaise`);
+    expect(res.body.items.map((p) =&gt; p.product_id)).toEqual([CHAISE]);
+  });
+
+  it("multi=true ne garde que les produits vendus par 2 marchands ou plus", async () =&gt; {
+    await setStatus({ furniture_id: LAMPE_BLANC, partner_id: NORD }, "stale");
+    try {
+      const res = await request(app).get(`/api/v1/products?${DEMO}&amp;multi=true`);
+      expect(res.body.items.map((p) =&gt; p.product_id)).toEqual([CHAISE]);
+    } finally {
+      await setStatus({ furniture_id: LAMPE_BLANC, partner_id: NORD }, "active");
+    }
+  });
+
+  it("detaille un produit et ses variantes, la moins chere d'abord", async () =&gt; {
+    const res = await request(app).get(`/api/v1/products/${CHAISE}`);
+    expect(res.status).toBe(200);
+    expect(res.body.product).toMatchObject({ title: "Chaise Demo", designer: "A. Designer" });
+    expect(res.body.variants.map((v) =&gt; [v.variant_label, v.cached_min_price])).toEqual([
+      ["Chene", 299],
+      ["Noyer", 349],
+    ]);
+    expect(res.body.variants[0]).toMatchObject({ gtin: "3700000000013", images: [] });
+  });
+
+  it("un produit sans offre active quitte la liste mais reste consultable", async () =&gt; {
+    const ids = await chaiseFurniture();
+    for (const id of ids) await setStatus({ furniture_id: id }, "stale");
+    try {
+      const list = await request(app).get(`/api/v1/products?${DEMO}`);
+      expect(list.body.items.map((p) =&gt; p.product_id)).toEqual([LAMPE]);
+      const detail = await request(app).get(`/api/v1/products/${CHAISE}`);
+      expect(detail.status).toBe(200);
+      expect(detail.body.variants.every((v) =&gt; v.cached_nb_offers === 0)).toBe(true);
+    } finally {
+      for (const id of ids) await setStatus({ furniture_id: id }, "active");
+    }
+  });
+
+  it("rend 404 pour un produit inconnu", async () =&gt; {
+    const res = await request(app).get("/api/v1/products/e0000000-0000-4000-8000-0000000000ff");
+    expect(res.status).toBe(404);
+  });
+
+  it("rend une serie d'historique par marchand", async () =&gt; {
+    const res = await request(app).get(`/api/v1/furnitures/${CHAISE_CHENE}/price-history`);
+    expect(res.status).toBe(200);
+    expect(res.body.series.map((s) =&gt; s.partner_name).sort()).toEqual([
+      "Demo Design Nord",
+      "Demo Design Sud",
+    ]);
+    expect(res.body.series.every((s) =&gt; s.points.length &gt;= 1)).toBe(true);
+  });
+});</code></pre>
+      <ul class="notes">
+        <li><b>multi</b><span>Dans le seed, les deux produits sont vendus par deux marchands. Le test retire une offre de la lampe le temps du test, puis la remet.</span></li>
+        <li><b>Produit sans offre</b><span>Toutes les offres de la chaise passent en <code>stale</code> : elle sort de la liste, sa fiche répond 200 avec <code>cached_nb_offers = 0</code>.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">187 verts</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">95 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Migration en prod.</b> Elle s'ajoute à celles des tâches 1 et 4b, à pousser avant la bascule (tâche 14), après un <code>db push --dry-run</code>.</li>
+        <li><b>Prix sans livraison.</b> <code>min_price</code> est le prix de l'article, comme prévu au plan : la livraison n'est pas toujours connue.</li>
+        <li><b>Suite :</b> tâche 7, le clic sortant vers le marchand.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

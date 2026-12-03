@@ -269,8 +269,9 @@ Branche `feat/products-api`.
 - `GET /api/v1/furnitures/:id/price-history` : `{ series: [{ partner_name, points: [{ observed_at, price }] }] }`, offres actives seulement, 365 jours au plus.
 - `GET /api/v1/furnitures/:id/offers` : inchange, `last_seen_at` deja present.
 
-- [ ] **Step 1 : tests en echec.** Unitaires (repositories simules, comme `tests/integration/furnitureRoutes.test.js`) : 400 pour `page_size=500`, `sort=xyz`, `category=abc` ; 404 pour un produit inconnu ; valeurs par defaut transmises au service (`page 1`, `page_size 24`, `sort gap_desc`). Base (seed de la tache 1) : la liste rend les 2 produits du seed ; `multi=true` ne rend que celui a 2 marchands ; `q` filtre par titre ; Review Focus 5 : apres passage de toutes les offres d'un produit en `stale`, il disparait de la liste et `GET /products/:id` rend 200 avec `cached_nb_offers = 0` ; l'historique rend une serie par marchand.
-- [ ] **Step 2 :** lancer, echec. **Step 3 :** migration puis couches. **Step 4 :** `db reset`, `npm run test:db`, `npm run test:run` verts. Matrice mise a jour. Commit, PR.
+- [x] **Step 1 : tests en echec.** Unitaires (repositories simules, comme `tests/integration/furnitureRoutes.test.js`) : 400 pour `page_size=500`, `sort=xyz`, `category=abc` ; 404 pour un produit inconnu ; valeurs par defaut transmises au service (`page 1`, `page_size 24`, `sort gap_desc`). Base (seed de la tache 1) : la liste rend les 2 produits du seed ; `multi=true` ne rend que celui a 2 marchands ; `q` filtre par titre ; Review Focus 5 : apres passage de toutes les offres d'un produit en `stale`, il disparait de la liste et `GET /products/:id` rend 200 avec `cached_nb_offers = 0` ; l'historique rend une serie par marchand.
+- [x] **Step 2 :** lancer, echec. **Step 3 :** migration puis couches. **Step 4 :** `db reset`, `npm run test:db`, `npm run test:run` verts. Matrice mise a jour. Commit, PR.
+  - Fait : 10 tests unitaires, 7 tests base. `db reset` remplace par `migration up --local` (garde les donnees reelles et la collecte en cours). Le seed vend les 2 produits chez 2 marchands : le test `multi` passe une offre de la Lampe en `stale` le temps du test. `offerRepository` inchange : l'historique passe par `priceHistoryRepository`.
 
 ### Task 7: Clic sortant
 
