@@ -2,8 +2,10 @@
 // Remplace {{css}} par src/carnet.css, {{svg:chemin}} par un schema du depot insere tel quel,
 // et {{code:chemin}} par le contenu reel du fichier du depot,
 // pour que le code affiche soit toujours celui qui est commite.
+// {{capture:nom|legende}} insere <phase>/captures/<nom>.png : ces captures montrent des photos
+// de marchands, elles sont ignorees par git et publiees seulement dans le carnet en ligne (prive).
 // Usage, depuis la racine du depot : node docs/carnet/build.mjs
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,8 +26,17 @@ for (const phase of readdirSync(src, { withFileTypes: true }).filter((d) => d.is
       .replace(/\{\{svg:([^}]+)\}\}/g, (_, path) => readFileSync(join(repo, path), "utf8").trim())
       .replace(/\{\{code:([^}]+)\}\}/g, (_, path) =>
         escape(readFileSync(join(repo, path), "utf8").replace(/\r\n/g, "\n").trimEnd())
-      );
-    if (/\{\{(css|code:|svg:)/.test(html)) throw new Error(`${page} : marqueur non remplace`);
+      )
+      .replace(/\{\{capture:([^|}]+)\|([^}]+)\}\}/g, (_, name, legend) => {
+        if (!existsSync(join(here, phase.name, "captures", `${name}.png`))) {
+          console.warn(`  capture absente en local : ${phase.name}/captures/${name}.png`);
+        }
+        return (
+          `<figure class="capture"><img src="captures/${name}.png" alt="${escape(legend)}" loading="lazy">` +
+          `<figcaption>${escape(legend)} (image visible dans le carnet en ligne)</figcaption></figure>`
+        );
+      });
+    if (/\{\{(css|code:|svg:|capture:)/.test(html)) throw new Error(`${page} : marqueur non remplace`);
     writeFileSync(join(here, phase.name, page), head + html);
     console.log(`${phase.name}/${page}`);
   }

@@ -62,6 +62,8 @@
 
     <section id="vue">
       <h2>La vue</h2>
+      {{capture:t10-liste-1280|La liste /produits filtrée sur « 2 marchands ou plus », à 1280 px : la plus grosse économie en tête}}
+      {{capture:t10-liste-375|La même liste à 375 px : filtres empilés, tuiles sur deux colonnes}}
 <pre><code class="language-html">{{code:meubly-front/src/views/ProductListView.vue}}</code></pre>
       <ul class="notes">
         <li><b>filters</b><span>Calculés depuis <code>route.query</code> : l'URL est la seule source. <code>watch(route.query)</code> relance le chargement à chaque changement.</span></li>

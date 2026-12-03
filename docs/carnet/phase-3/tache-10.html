@@ -106,6 +106,9 @@ pre code { background: none; padding: 0; font-size: inherit; }
 .hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
 .back { font-size: .85rem; color: var(--muted); text-decoration: none; }
 .back:hover { color: var(--ink); }
+figure.capture { margin: 1rem 0; display: grid; gap: .5rem; }
+figure.capture img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+figure.capture figcaption { font-size: .9rem; color: var(--muted); }
 figure.diagram { margin: 0; display: grid; gap: .6rem; }
 figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
 figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
@@ -167,6 +170,8 @@ figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: 
 
     <section id="vue">
       <h2>La vue</h2>
+      <figure class="capture"><img src="captures/t10-liste-1280.png" alt="La liste /produits filtrée sur « 2 marchands ou plus », à 1280 px : la plus grosse économie en tête" loading="lazy"><figcaption>La liste /produits filtrée sur « 2 marchands ou plus », à 1280 px : la plus grosse économie en tête (image visible dans le carnet en ligne)</figcaption></figure>
+      <figure class="capture"><img src="captures/t10-liste-375.png" alt="La même liste à 375 px : filtres empilés, tuiles sur deux colonnes" loading="lazy"><figcaption>La même liste à 375 px : filtres empilés, tuiles sur deux colonnes (image visible dans le carnet en ligne)</figcaption></figure>
 <pre><code class="language-html">&lt;template&gt;
   &lt;div&gt;
     &lt;AppHeader /&gt;
