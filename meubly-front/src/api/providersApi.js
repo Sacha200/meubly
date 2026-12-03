@@ -2,8 +2,8 @@ import API_BASE from "./apiBase";
 import { authFetch } from "./authHeaders";
 
 /** Champs acceptes par le back pour un partenaire (contrat `/providers`). */
-function toPayload({ name, url, logoUrl, isActive }) {
-  const payload = { name, url, logoUrl, isActive };
+function toPayload({ name, url, logoUrl, isActive, isAffiliate }) {
+  const payload = { name, url, logoUrl, isActive, isAffiliate };
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 }
 

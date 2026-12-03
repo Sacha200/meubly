@@ -56,6 +56,14 @@ const router = createRouter({
       component: () => import("../views/Admin/provider/updateView.vue"),
     },
 
+    // Routes d'administration - Flux (collecte des marchands)
+    {
+      path: "/admin/flux",
+      name: "AdminFlux",
+      meta: { roles: ["ADMIN"] },
+      component: () => import("../views/Admin/flux/listView.vue"),
+    },
+
     // Routes d'administration - Meubles (existantes)
     {
       path: "/admin/furnitures",
