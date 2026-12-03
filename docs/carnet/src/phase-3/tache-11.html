@@ -1,0 +1,109 @@
+<title>Tâche 11, fiche produit v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#vue">La page</a></li>
+      <li><a href="#offres">La liste des offres</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 11 : la fiche produit v2</h1>
+      <p class="lede">La page <code>/produit/:id</code> de la maquette v2 : un produit, ses variantes, les offres de chaque marchand, l'historique des prix, la mise en scène IA, les avis, les caractéristiques et des produits proches. On y arrive en cliquant une tuile de <code>/produits</code>.</p>
+      <div class="meta">
+        <span class="chip ok">PR #40</span>
+        <span class="chip">feat/product-page-v2</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Variante</b><span>Celle de <code>?variante=</code>, sinon la moins chère. La changer met l'adresse à jour sans recharger la page, puis recharge offres et historique. Choix dans une liste déroulante qui montre le prix de chaque variante (demande du propriétaire : la table Palissade en compte 17).</span></li>
+        <li><b>Meilleur prix</b><span>Prix de la première offre, nombre d'offres, économie face à l'offre la plus chère, bouton « Voir l'offre ». Sans offre : « Plus d'offre pour le moment », le reste de la fiche s'affiche.</span></li>
+        <li><b>Prix livré</b><span>Quand les frais de livraison sont connus, la comparaison se fait livraison comprise ; sinon « livraison : voir le site ».</span></li>
+        <li><b>Historique</b><span>Graphique SVG fait main, une ligne par marchand, avec un tableau équivalent pour les lecteurs d'écran.</span></li>
+        <li><b>Sections</b><span>Onglets collants : Prix, Historique, Mise en scène IA, Avis, Infos produit.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-front/src/views/ProductView.vue</code></td><td>La page : chargement, variante, sections</td></tr>
+            <tr><td><code>src/components/Product/ProductHero.vue</code></td><td>Images, titre, favori, variante, meilleur prix</td></tr>
+            <tr><td><code>src/components/Product/VariantPicker.vue</code></td><td>Liste déroulante des variantes</td></tr>
+            <tr><td><code>src/components/Product/OfferList.vue</code></td><td>Une ligne par offre, lien vers le clic sortant</td></tr>
+            <tr><td><code>src/components/Product/PriceHistoryChart.vue</code></td><td>Courbes SVG et tableau accessible</td></tr>
+            <tr><td><code>src/components/Product/SpecTable.vue</code>, <code>AiScenePanel.vue</code>, <code>SimilarProducts.vue</code></td><td>Caractéristiques, scène IA, « Dans le même style »</td></tr>
+            <tr><td><code>meubly-back/repositories/productRepository.js</code></td><td>La fiche renvoie aussi <code>category_ids</code></td></tr>
+            <tr><td><code>meubly-front/cypress/e2e/product-v2.cy.js</code></td><td>Parcours liste, fiche, variante, lien d'offre</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="vue">
+      <h2>La page</h2>
+<pre><code class="language-html">{{code:meubly-front/src/views/ProductView.vue}}</code></pre>
+      <ul class="notes">
+        <li><b>variant</b><span>Calculée depuis l'URL : l'adresse reste la seule source, un lien partagé ouvre la même variante.</span></li>
+        <li><b>Réponse tardive</b><span>Si l'on change de variante pendant un chargement, la réponse de l'ancienne variante est ignorée.</span></li>
+      </ul>
+    </section>
+
+    <section id="offres">
+      <h2>La liste des offres</h2>
+<pre><code class="language-html">{{code:meubly-front/src/components/Product/OfferList.vue}}</code></pre>
+      <ul class="notes">
+        <li><b>rel</b><span><code>noopener nofollow</code>, plus <code>sponsored</code> pour un marchand affilié, comme le demande Google pour les liens rémunérés.</span></li>
+        <li><b>Transparence</b><span>Phrase sous la liste et lien vers la future page « À propos de nos prix » (tâche 12).</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code> (front)<span class="chip ok">98 verts</span></div>
+        <div class="cmd"><code>cypress run --spec product-v2.cy.js</code><span class="chip ok">2/2</span></div>
+        <div class="cmd"><code>npm run test:run</code> + <code>test:db</code> (back)<span class="chip ok">205 + 103</span></div>
+        <div class="cmd">Chrome à 1280 et 375 px, parcours clavier<span class="chip ok">OK</span></div>
+      </div>
+      <p>La vérification à 375 px a montré un défilement horizontal : le bloc image suivait la largeur naturelle de la photo. Corrigé (<code>grid-cols-1</code>, <code>min-w-0</code>). Elle a aussi révélé que l'en-tête et le pied de page manquaient sur <code>/produits</code> (tâche 10) et sur la fiche : ajoutés.</p>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Avis par variante.</b> L'API n'agrège pas encore les avis d'un produit : ils sont rattachés à la variante affichée. À reprendre si les avis se dispersent.</li>
+        <li><b>Historique.</b> Une courbe demande deux relevés chez un même marchand : la fiche affiche pour l'instant « Historique disponible après quelques jours de suivi ».</li>
+        <li><b>Hors tâche :</b> l'en-tête du site déborde à 375 px sur toutes les pages (déjà listé en phase 4) ; certains noms de variantes arrivent en allemand depuis Connox.</li>
+        <li><b>Suite :</b> tâche 12, la marque Prixoli et la page « À propos de nos prix ».</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

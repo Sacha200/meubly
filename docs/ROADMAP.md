@@ -92,7 +92,9 @@ Objectif : plusieurs offres reelles par meuble, fraiches.
 
 Fini quand : X % du catalogue cible avec >= 2 offres (seuil a fixer), prix de moins de 24 h.
 
-Decision ouverte : sources de donnees (scraping vs flux d'affiliation type Awin/Effiliation). Impact juridique et de maintenance, a trancher avant la phase.
+Sources tranchees (spec `docs/superpowers/specs/2026-11-15-phase-3-comparateur-multi-marchands-design.md`) : collecte polie de Connox, Fleux et Nordic Nest ; les enseignes qui refusent la collecte (ManoMano, But, Conforama, Maisons du Monde, La Redoute, Made in Design, Leroy Merlin) passent par l'affiliation, hors phase 3.
+
+Decision du 2026-12-03 : finir la phase 3 telle que planifiee ; inscriptions aux plateformes d'affiliation (Awin, Effiliation, Kelkoo...) menees en parallele par le proprietaire (site en ligne et identite legale requis).
 
 ## Phase 4 - Experience front
 
@@ -104,7 +106,11 @@ Objectif : un comparateur rapide, accessible et distinctif.
 - Performance : code splitting des routes, polices en woff2 auto-hebergees (TTF actuels ~800 Ko), images responsives, cible LCP < 2,5 s.
 - Accessibilite RGAA AA : audit `web-design-guidelines` + corrections, tests Cypress clavier.
 - Favoris : source unique serveur (supprimer la copie localStorage).
-- Fonctionnalite differenciante a choisir (alerte prix, "ce meuble rentre-t-il chez moi" via dimensions, scene IA).
+- Affiliation : brancher les flux produits officiels des enseignes inscrites (plateformes choisies apres la phase 3).
+- Alternatives "style proche, moins cher" sur la fiche : marques propres (Sklum, Miliboo, Kave Home, sweeek) qui ne vendent que leurs produits, donc sans comparaison a reference identique. Libelle "style proche", jamais "copie". Rapprochement par categorie, matiere, couleur, voire image.
+- Occasion : offres `condition` d'occasion a cote du neuf (sources design de seconde main type Selency, Pamono ; acces a verifier).
+- Alerte de baisse de prix.
+- Autre fonctionnalite differenciante a choisir ("ce meuble rentre-t-il chez moi" via dimensions, scene IA).
 
 ## Phase 5 - Montees de version majeures
 

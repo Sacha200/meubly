@@ -168,81 +168,90 @@ figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: 
     <section id="vue">
       <h2>La vue</h2>
 <pre><code class="language-html">&lt;template&gt;
-  &lt;main class="mx-auto max-w-6xl px-4 pb-12"&gt;
-    &lt;div class="my-6"&gt;
-      &lt;h1 class="text-2xl font-semibold text-gray-900 dark:text-white"&gt;
-        Meubles de designer comparés
-      &lt;/h1&gt;
-      &lt;p class="mt-1 text-sm text-gray-600 dark:text-gray-300" aria-live="polite"&gt;
-        &lt;template v-if="!loading &amp;&amp; !error"&gt;{{ total }} produits&lt;/template&gt;
-      &lt;/p&gt;
-    &lt;/div&gt;
-
-    &lt;CatalogFilters
-      :model-value="filters"
-      :categories="categories"
-      @update:model-value="applyFilters"
-    /&gt;
-
-    &lt;div class="mt-6"&gt;
-      &lt;p
-        v-if="loading"
-        class="py-12 text-center text-gray-600 dark:text-gray-300"
-        aria-live="polite"
-      &gt;
-        Chargement…
-      &lt;/p&gt;
-      &lt;div v-else-if="error" role="alert" class="py-12 text-center"&gt;
-        &lt;p class="mb-3 text-gray-800 dark:text-gray-200"&gt;
-          Impossible de charger les produits : {{ error }}
+  &lt;div&gt;
+    &lt;AppHeader /&gt;
+    &lt;main class="mx-auto max-w-6xl px-4 pb-12"&gt;
+      &lt;div class="my-6"&gt;
+        &lt;h1 class="text-2xl font-semibold text-gray-900 dark:text-white"&gt;
+          Meubles de designer comparés
+        &lt;/h1&gt;
+        &lt;p class="mt-1 text-sm text-gray-600 dark:text-gray-300" aria-live="polite"&gt;
+          &lt;template v-if="!loading &amp;&amp; !error"&gt;{{ total }} produits&lt;/template&gt;
         &lt;/p&gt;
+      &lt;/div&gt;
+
+      &lt;CatalogFilters
+        :model-value="filters"
+        :categories="categories"
+        @update:model-value="applyFilters"
+      /&gt;
+
+      &lt;div class="mt-6"&gt;
+        &lt;p
+          v-if="loading"
+          class="py-12 text-center text-gray-600 dark:text-gray-300"
+          aria-live="polite"
+        &gt;
+          Chargement…
+        &lt;/p&gt;
+        &lt;div v-else-if="error" role="alert" class="py-12 text-center"&gt;
+          &lt;p class="mb-3 text-gray-800 dark:text-gray-200"&gt;
+            Impossible de charger les produits : {{ error }}
+          &lt;/p&gt;
+          &lt;button
+            type="button"
+            class="rounded-lg bg-gray-900 px-4 py-2 text-white hover:bg-black dark:bg-white dark:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            @click="load"
+          &gt;
+            Réessayer
+          &lt;/button&gt;
+        &lt;/div&gt;
+        &lt;p
+          v-else-if="items.length === 0"
+          class="py-12 text-center text-gray-600 dark:text-gray-300"
+        &gt;
+          Aucun produit ne correspond
+        &lt;/p&gt;
+        &lt;ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"&gt;
+          &lt;li v-for="product in items" :key="product.product_id" class="flex"&gt;
+            &lt;ProductTile :product="product" class="w-full" /&gt;
+          &lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/div&gt;
+
+      &lt;nav
+        v-if="!loading &amp;&amp; !error &amp;&amp; total &gt; 0"
+        class="mt-8 flex items-center justify-center gap-4"
+        aria-label="Pagination"
+      &gt;
         &lt;button
           type="button"
-          class="rounded-lg bg-gray-900 px-4 py-2 text-white hover:bg-black dark:bg-white dark:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          @click="load"
+          :disabled="page &lt;= 1"
+          class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          @click="goToPage(page - 1)"
         &gt;
-          Réessayer
+          Précédent
         &lt;/button&gt;
-      &lt;/div&gt;
-      &lt;p v-else-if="items.length === 0" class="py-12 text-center text-gray-600 dark:text-gray-300"&gt;
-        Aucun produit ne correspond
-      &lt;/p&gt;
-      &lt;ul v-else class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"&gt;
-        &lt;li v-for="product in items" :key="product.product_id" class="flex"&gt;
-          &lt;ProductTile :product="product" class="w-full" /&gt;
-        &lt;/li&gt;
-      &lt;/ul&gt;
-    &lt;/div&gt;
-
-    &lt;nav
-      v-if="!loading &amp;&amp; !error &amp;&amp; total &gt; 0"
-      class="mt-8 flex items-center justify-center gap-4"
-      aria-label="Pagination"
-    &gt;
-      &lt;button
-        type="button"
-        :disabled="page &lt;= 1"
-        class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        @click="goToPage(page - 1)"
-      &gt;
-        Précédent
-      &lt;/button&gt;
-      &lt;span class="text-sm text-gray-700 tabular-nums dark:text-gray-300"
-        &gt;Page {{ page }} sur {{ lastPage }}&lt;/span
-      &gt;
-      &lt;button
-        type="button"
-        :disabled="page &gt;= lastPage"
-        class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        @click="goToPage(page + 1)"
-      &gt;
-        Suivant
-      &lt;/button&gt;
-    &lt;/nav&gt;
-  &lt;/main&gt;
+        &lt;span class="text-sm text-gray-700 tabular-nums dark:text-gray-300"
+          &gt;Page {{ page }} sur {{ lastPage }}&lt;/span
+        &gt;
+        &lt;button
+          type="button"
+          :disabled="page &gt;= lastPage"
+          class="rounded-lg border border-gray-900 px-4 py-2 dark:border-gray-300 dark:text-white disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          @click="goToPage(page + 1)"
+        &gt;
+          Suivant
+        &lt;/button&gt;
+      &lt;/nav&gt;
+    &lt;/main&gt;
+    &lt;AppFooter /&gt;
+  &lt;/div&gt;
 &lt;/template&gt;
 
 &lt;script setup&gt;
+import AppHeader from "../components/AppHeader.vue";
+import AppFooter from "../components/AppFooter.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import CatalogFilters from "../components/Catalog/CatalogFilters.vue";
@@ -315,6 +324,10 @@ onMounted(async () =&gt; {
 import { render, screen, fireEvent, waitFor } from "@testing-library/vue";
 import { createRouter, createMemoryHistory } from "vue-router";
 
+// L'en-tete (remplace par un bouchon) importe quand meme le client Supabase.
+vi.mock("../../src/supabase", () =&gt; ({
+  supabase: { auth: { getSession: vi.fn(), onAuthStateChange: vi.fn() } },
+}));
 vi.mock("../../src/api/productsApi", () =&gt; ({ listProducts: vi.fn() }));
 vi.mock("../../src/api/categoryApi", () =&gt; ({ listCategories: vi.fn() }));
 
@@ -343,7 +356,9 @@ async function renderAt(path) {
   });
   await router.push(path);
   await router.isReady();
-  render(ProductListView, { global: { plugins: [router] } });
+  render(ProductListView, {
+    global: { plugins: [router], stubs: { AppHeader: true, AppFooter: true } },
+  });
   return router;
 }
 

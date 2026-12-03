@@ -378,10 +378,14 @@ Reference visuelle : `.superpowers/brainstorm/1023-1794158174/content/fiche-prod
 - `SimilarProducts` : `listProducts({ category, page_size: 5 })` sans le produit courant, 4 tuiles.
 - Review Focus 5 : variante sans offre -> encadre "Plus d'offre pour le moment", liste d'offres vide sans erreur, reste de la fiche affiche.
 
-- [ ] **Step 1 : tests en echec :** variante par defaut = la moins chere ; `?variante=` respecte ; changement de variante -> nouvel appel offres avec le bon `furniture_id` ; lien d'offre = `outUrl` avec `rel` contenant `nofollow` et `noopener` ; "livraison : voir le site" si `shipping_cost` NULL ; graphique : texte de repli avec 1 point, une `polyline` par marchand avec 2 points ou plus ; etat sans offre (Review Focus 5) ; produit inconnu (404) -> message et lien vers `/produits`.
-- [ ] **Step 2 :** echec. **Step 3 :** implementer.
-- [ ] **Step 4 :** Cypress `product-v2.cy.js` sur la stack locale ensemencee : ouvrir `/produits`, cliquer la premiere tuile, changer de variante, verifier que le prix affiche change et que le lien "Voir l'offre" pointe vers `/api/v1/out/`.
-- [ ] **Step 5 :** tests, lint, build verts ; comparaison visuelle avec la maquette a 375 px et 1280 px ; parcours clavier complet (onglets, variantes, formulaire d'avis). Commit, PR.
+- [x] **Step 1 : tests en echec :** variante par defaut = la moins chere ; `?variante=` respecte ; changement de variante -> nouvel appel offres avec le bon `furniture_id` ; lien d'offre = `outUrl` avec `rel` contenant `nofollow` et `noopener` ; "livraison : voir le site" si `shipping_cost` NULL ; graphique : texte de repli avec 1 point, une `polyline` par marchand avec 2 points ou plus ; etat sans offre (Review Focus 5) ; produit inconnu (404) -> message et lien vers `/produits`.
+- [x] **Step 2 :** echec. **Step 3 :** implementer.
+- [x] **Step 4 :** Cypress `product-v2.cy.js` sur la stack locale ensemencee : ouvrir `/produits`, cliquer la premiere tuile, changer de variante, verifier que le prix affiche change et que le lien "Voir l'offre" pointe vers `/api/v1/out/`.
+- [x] **Step 5 :** tests, lint, build verts ; comparaison visuelle avec la maquette a 375 px et 1280 px ; parcours clavier complet (onglets, variantes, formulaire d'avis). Commit, PR.
+  - Fait : 11 tests unitaires (5 vue, 4 offres, 2 graphique), 98 front verts ; Cypress `product-v2.cy.js` 2/2 ; back 205 unitaires + 103 base. Verifie dans Chrome a 1280 et 375 px, parcours clavier complet.
+  - Ecarts : variantes en liste deroulante (avec le prix de chaque variante) au lieu de pastilles, a la demande du proprietaire (17 variantes pour la table Palissade) ; avis rattaches a la variante affichee (l'API n'agrege pas par produit, raccourci note dans le code) ; courbe d'historique a partir de 2 releves chez un meme marchand ; `GET /products/:id` renvoie `category_ids` (vue `product_summary`) pour "Dans le meme style".
+  - Corrige au passage : en-tete et pied de page absents de `/produits` (tache 10) et de la fiche ; debordement horizontal a 375 px du bloc image ; `testTimeout` front 15 s (imports lents quand la stack Docker tourne).
+  - Reste hors tache : l'en-tete du site deborde a 375 px sur toutes les pages (429 px, point deja liste en phase 4) ; noms de variantes en allemand venant de Connox.
 
 ### Task 12: Marque Prixoli et page "A propos de nos prix"
 
