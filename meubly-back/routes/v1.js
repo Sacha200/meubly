@@ -7,6 +7,7 @@ import reviewsRouter from "./v1/reviews.js";
 import favoritesRouter from "./v1/favorites.js";
 import aiRouter from "./v1/ai.js";
 import healthRouter from "./v1/health.js";
+import productsRouter from "./v1/products.js";
 
 const router = express.Router();
 
@@ -14,6 +15,7 @@ router.use(healthRouter);
 router.use("/ai", aiRouter);
 router.use(usersRouter);
 router.use(furnituresRouter);
+router.use(productsRouter);
 router.use(categoriesRouter);
 router.use(providerRouter);
 router.use(reviewsRouter);

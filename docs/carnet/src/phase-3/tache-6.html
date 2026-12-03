@@ -1,0 +1,144 @@
+<title>Tâche 6, API produits et historique de prix</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#routes">Les routes</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#vue">La vue SQL</a></li>
+      <li><a href="#modules">Le code</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 6 : l'API produits et l'historique de prix</h1>
+      <p class="lede">Ce que le front lira pour la liste et la fiche produit v2 : des produits (et non plus des meubles isolés), leurs variantes, et l'évolution du prix chez chaque marchand.</p>
+      <div class="meta">
+        <span class="chip ok">PR #34</span>
+        <span class="chip">feat/products-api</span>
+        <span class="chip">3 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <p>La collecte range chaque article en <b>produit</b> (« Chaise Demo ») et en <b>variantes</b> (chêne, noyer), chacune avec ses offres. La liste doit montrer un produit par ligne, avec son prix le plus bas, le nombre de marchands et l'écart de prix le plus intéressant. Un produit dont toutes les offres sont périmées disparaît de la liste, mais sa fiche reste consultable.</p>
+    </section>
+
+    <section id="routes">
+      <h2>Les routes</h2>
+      <ul class="notes">
+        <li><b>GET /api/v1/products</b><span>Filtres <code>q</code>, <code>category</code>, <code>brand</code>, <code>min_price</code>, <code>max_price</code>, <code>multi=true</code> (2 marchands ou plus) ; tri <code>gap_desc</code> par défaut, <code>price_asc</code>, <code>price_desc</code>, <code>newest</code> ; pages de 24 (48 au plus). Un paramètre invalide donne 400 sans toucher la base.</span></li>
+        <li><b>GET /api/v1/products/:id</b><span>Le produit et ses variantes, la moins chère d'abord, avec leurs images. 404 si inconnu.</span></li>
+        <li><b>GET /api/v1/furnitures/:id/price-history</b><span>Une série de points par marchand, offres actives seulement, 365 jours au plus.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>supabase/migrations/20261203143452_product_summary.sql</code></td><td>Vue <code>product_summary</code></td></tr>
+            <tr><td><code>meubly-back/repositories/productRepository.js</code></td><td>Liste filtrée et détail</td></tr>
+            <tr><td><code>meubly-back/repositories/priceHistoryRepository.js</code></td><td>Prix observés d'un meuble</td></tr>
+            <tr><td><code>meubly-back/services/productService.js</code></td><td>Valeurs par défaut, 404, regroupement par marchand</td></tr>
+            <tr><td><code>meubly-back/controllers/productController.js</code></td><td>Passe la main au service</td></tr>
+            <tr><td><code>meubly-back/routes/v1/products.js</code></td><td>Routes et validation</td></tr>
+            <tr><td><code>meubly-back/routes/v1.js</code></td><td>Branche le routeur</td></tr>
+            <tr><td><code>docs/security-matrix.md</code></td><td>Vue et routes ajoutées</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="vue">
+      <h2>La vue SQL</h2>
+<pre><code class="language-sql">{{code:supabase/migrations/20261203143452_product_summary.sql}}</code></pre>
+      <ul class="notes">
+        <li><b>security_invoker</b><span>La vue lit les tables avec les droits de celui qui l'interroge. Un visiteur ne voit donc que les offres actives, comme partout ailleurs.</span></li>
+        <li><b>best_gap</b><span>Calculé variante par variante : comparer le chêne d'un marchand au noyer d'un autre n'aurait pas de sens.</span></li>
+        <li><b>JOIN, pas LEFT JOIN</b><span>Un produit sans offre active n'a pas de ligne dans <code>active</code> : il sort de la vue.</span></li>
+        <li><b>Vitesse</b><span>Calculée à chaque requête : 25 ms sur les 965 produits de la base locale. À surveiller quand le catalogue grossira.</span></li>
+      </ul>
+    </section>
+
+    <section id="modules">
+      <h2>Le code</h2>
+      <p>Le code ci-dessous est copié automatiquement depuis les fichiers du dépôt.</p>
+      <article class="file">
+        <h3>routes/v1/products.js</h3>
+        <span class="path">meubly-back/routes/v1/products.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/routes/v1/products.js}}</code></pre>
+      </article>
+      <article class="file">
+        <h3>productService.js</h3>
+        <span class="path">meubly-back/services/productService.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/services/productService.js}}</code></pre>
+      </article>
+      <article class="file">
+        <h3>productRepository.js</h3>
+        <span class="path">meubly-back/repositories/productRepository.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/repositories/productRepository.js}}</code></pre>
+        <ul class="notes">
+          <li><b>literal</b><span>Échappe <code>%</code> et <code>_</code> : une recherche « 50% » cherche ce texte, pas « 50 suivi de n'importe quoi ».</span></li>
+          <li><b>order("product_id")</b><span>Deux produits au même prix gardent le même ordre d'une page à l'autre.</span></li>
+        </ul>
+      </article>
+      <article class="file">
+        <h3>priceHistoryRepository.js</h3>
+        <span class="path">meubly-back/repositories/priceHistoryRepository.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/repositories/priceHistoryRepository.js}}</code></pre>
+      </article>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+      <p>Les tests unitaires simulent les repositories ; les tests base interrogent la vraie base locale, filtrée sur la marque « Demo Studio » du seed, car elle contient aussi les produits réels collectés.</p>
+<pre><code class="language-javascript">{{code:meubly-back/tests/db/products.api.db.test.js}}</code></pre>
+      <ul class="notes">
+        <li><b>multi</b><span>Dans le seed, les deux produits sont vendus par deux marchands. Le test retire une offre de la lampe le temps du test, puis la remet.</span></li>
+        <li><b>Produit sans offre</b><span>Toutes les offres de la chaise passent en <code>stale</code> : elle sort de la liste, sa fiche répond 200 avec <code>cached_nb_offers = 0</code>.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">187 verts</span></div>
+        <div class="cmd"><code>npm run test:db</code><span class="chip ok">95 verts</span></div>
+        <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
+        <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Migration en prod.</b> Elle s'ajoute à celles des tâches 1 et 4b, à pousser avant la bascule (tâche 14), après un <code>db push --dry-run</code>.</li>
+        <li><b>Prix sans livraison.</b> <code>min_price</code> est le prix de l'article, comme prévu au plan : la livraison n'est pas toujours connue.</li>
+        <li><b>Suite :</b> tâche 7, le clic sortant vers le marchand.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

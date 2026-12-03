@@ -24,6 +24,7 @@ Aucun chemin applicatif (UI ou API) ne permet d'attribuer `ADMIN`. Le trigger `h
 |---|---|---|---|
 | Catalogue : `product`, `furniture`, `offer`, `category`, `partner`, `furniture_image`, `furniture_category` | lire (offres actives seulement) | lire (offres actives seulement) | lire + ecrire |
 | `price_history` | lire (offres actives) | lire (offres actives) | - (ecrit par trigger) |
+| Vue `product_summary` (phase 3) | lire (calculee sur les offres actives) | lire | - (vue en lecture seule) |
 | `click_out`, `ingestion_run`, `partner_product`, `match_candidate` | - | - | - (back en service role uniquement) |
 | `profile` | - | lire le sien | lister, consulter |
 | `favorite` | - | lire / ajouter / retirer les siens | - |
@@ -40,6 +41,7 @@ Un compte bloque (`banned_until` dans le futur) recoit 403 sur toute route authe
 | 6 tables catalogue (`product`, `furniture`, `category`, `partner`, `furniture_image`, `furniture_category`) | `catalog_read` | SELECT | anon, authenticated | `true` |
 | `offer` | `offer_read_active` (phase 2) | SELECT | anon, authenticated | `status = 'active'` |
 | `price_history` | `price_history_read_active` (phase 2) | SELECT | anon, authenticated | l'offre liee est `active` |
+| Vue `product_summary` (phase 3) | `security_invoker = true` : RLS des tables sources | SELECT | anon, authenticated | produits a au moins une offre `active` |
 | `click_out`, `ingestion_run`, `partner_product` (phase 3), `match_candidate` (phase 3) | aucune (RLS active, droits retires) | - | - | lecture et ecriture par le back seulement |
 | `profile` | `profile_read_own` | SELECT | authenticated | `user_id = auth.uid()` |
 | `favorite` | `favorite_read_own` / `favorite_insert_own` / `favorite_delete_own` | SELECT / INSERT / DELETE | authenticated | `user_id = auth.uid()` |
@@ -53,7 +55,8 @@ Droits revoques : toute ecriture `anon` ; tout acces `anon` a `profile` et `favo
 | Methode | Route | Garde | Limite de debit |
 |---|---|---|---|
 | GET | `/health` | - | aucune |
-| GET | `/furnitures`, `/furnitures/:id`, `/furnitures/:id/offers` | - | globale |
+| GET | `/furnitures`, `/furnitures/:id`, `/furnitures/:id/offers`, `/furnitures/:id/price-history` | - | globale |
+| GET | `/products`, `/products/:id` (phase 3, parametres valides : 400 sinon) | - | globale |
 | POST, PATCH, DELETE | `/furnitures[/:id]` | auth + admin | globale |
 | GET | `/categories`, `/categories/:id` | - | globale |
 | POST, PUT, DELETE | `/categories[/:id]` | auth + admin | globale |
