@@ -106,6 +106,9 @@ pre code { background: none; padding: 0; font-size: inherit; }
 .hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
 .back { font-size: .85rem; color: var(--muted); text-decoration: none; }
 .back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
 </style>
 
 <div class="wrap">
@@ -126,6 +129,10 @@ pre code { background: none; padding: 0; font-size: inherit; }
       <li class="sub"><a href="#repository">ingestionRepository.js</a></li>
       <li class="sub"><a href="#run">run.js</a></li>
       <li class="sub"><a href="#dbtests">Les tests base</a></li>
+      <li><a href="#commande">La commande (4c)</a></li>
+      <li class="sub"><a href="#cli">cli.js</a></li>
+      <li class="sub"><a href="#politefetch">politeFetch.js</a></li>
+      <li class="sub"><a href="#essai">L'essai réel</a></li>
       <li><a href="#verifs">Vérifications</a></li>
       <li><a href="#retenir">À retenir</a></li>
     </ol>
@@ -140,9 +147,10 @@ pre code { background: none; padding: 0; font-size: inherit; }
       <p class="lede">Décider, pour chaque article lu chez un marchand, s'il rejoint un meuble déjà connu, en crée un nouveau ou attend l'avis d'un admin, puis l'écrire en base avec son offre.</p>
       <div class="meta">
         <span class="chip ok">PR #30 (4a)</span>
-        <span class="chip">4b en cours</span>
-        <span class="chip">feat/ingestion-matching</span>
-        <span class="chip">26 nov. 2026</span>
+        <span class="chip ok">PR #31 (4b)</span>
+        <span class="chip ok">4c terminée</span>
+        <span class="chip">feat/ingestion-cli</span>
+        <span class="chip">2 déc. 2026</span>
       </div>
     </header>
 
@@ -150,6 +158,175 @@ pre code { background: none; padding: 0; font-size: inherit; }
       <h2>Objectif</h2>
       <p>L'adaptateur de la tâche 3 rend des articles au format commun. Il reste à les relier au catalogue : c'est ce qui permet d'afficher plusieurs marchands sur une même fiche. La règle de la spec (6.4) est simple : <b>l'EAN décide</b>. Sans EAN, on ne crée jamais de meuble automatiquement, on propose au mieux un rapprochement à valider.</p>
     </section>
+
+    <figure class="diagram">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1100" role="img" aria-label="Flux d'ingestion : choix des marques, lecture, décision par EAN, écriture, statut puis péremption" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect width="880" height="1100" fill="#ffffff"/>
+
+  <g fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M440 68 V100"/>
+    <path d="M610 128 H658"/>
+    <path d="M440 156 V188"/>
+    <path d="M440 236 V268"/>
+    <path d="M440 324 V348"/>
+    <path d="M350 390 H220 V438"/>
+    <path d="M530 390 H660 V438"/>
+    <path d="M220 512 V530 H120 V548"/>
+    <path d="M220 530 H320 V548"/>
+    <path d="M660 512 V530 H560 V548"/>
+    <path d="M660 530 H760 V548"/>
+    <path d="M120 614 V658"/>
+    <path d="M320 614 V658"/>
+    <path d="M560 614 V658"/>
+    <path d="M760 614 V658"/>
+    <path d="M220 706 V738"/>
+    <path d="M220 794 V806 H440 V818"/>
+    <path d="M340 860 H200 V928"/>
+    <path d="M540 860 H680 V928"/>
+    <path d="M200 992 V1012 H440 V1028"/>
+  </g>
+
+  <g fill="none" stroke="#57606a" stroke-width="1.5">
+    <path d="M660 706 V806 H440"/>
+    <path d="M680 992 V1012 H440"/>
+  </g>
+
+  <g font-size="12" fill="#57606a">
+    <text x="252" y="382">oui</text>
+    <text x="606" y="382">non</text>
+    <text x="104" y="526">connu</text>
+    <text x="300" y="526">inconnu</text>
+    <text x="548" y="526">oui</text>
+    <text x="748" y="526">non</text>
+    <text x="214" y="852">succeeded / partial</text>
+    <text x="604" y="852">failed</text>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="320" y="20" width="240" height="48" rx="10" fill="#1f2328"/>
+    <text x="440" y="49" font-size="15" font-weight="600" fill="#ffffff">npm run ingest</text>
+
+    <rect x="270" y="100" width="340" height="56" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="440" y="123" font-size="14" font-weight="600" fill="#1f2328">Lire les marques de chaque marchand</text>
+    <text x="440" y="142" font-size="12" fill="#57606a">garder celles vendues par au moins 2 marchands</text>
+
+    <rect x="660" y="100" width="200" height="56" rx="10" fill="#ffffff" stroke="#8c959f" stroke-dasharray="5 4"/>
+    <text x="760" y="123" font-size="13" font-weight="600" fill="#57606a">Aucune marque commune</text>
+    <text x="760" y="142" font-size="12" fill="#57606a">marchand ignoré</text>
+
+    <rect x="290" y="188" width="300" height="48" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="440" y="217" font-size="14" font-weight="600" fill="#1f2328">Ouvrir ingestion_run (running)</text>
+
+    <rect x="290" y="268" width="300" height="56" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="440" y="291" font-size="14" font-weight="600" fill="#1f2328">Lire les articles</text>
+    <text x="440" y="310" font-size="12" fill="#57606a">pages inchangées non relues</text>
+
+    <path d="M440 350 L530 390 L440 430 L350 390 z" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="440" y="395" font-size="14" font-weight="600" fill="#1f2328">EAN valide ?</text>
+
+    <path d="M220 440 L300 476 L220 512 L140 476 z" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="220" y="481" font-size="13" font-weight="600" fill="#1f2328">EAN connu ?</text>
+
+    <path d="M660 440 L750 476 L660 512 L570 476 z" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="660" y="481" font-size="13" font-weight="600" fill="#1f2328">Meuble proche ?</text>
+
+    <rect x="35" y="550" width="170" height="64" rx="10" fill="#e9f7ee" stroke="#1a7f37"/>
+    <text x="120" y="577" font-size="14" font-weight="600" fill="#1a7f37">Rattacher</text>
+    <text x="120" y="597" font-size="12" fill="#1f2328">au meuble existant</text>
+
+    <rect x="235" y="550" width="170" height="64" rx="10" fill="#e9f7ee" stroke="#1a7f37"/>
+    <text x="320" y="577" font-size="14" font-weight="600" fill="#1a7f37">Créer</text>
+    <text x="320" y="597" font-size="12" fill="#1f2328">meuble et produit</text>
+
+    <rect x="475" y="550" width="170" height="64" rx="10" fill="#fff8e6" stroke="#9a6700"/>
+    <text x="560" y="577" font-size="14" font-weight="600" fill="#9a6700">Proposer</text>
+    <text x="560" y="597" font-size="12" fill="#1f2328">un admin tranche</text>
+
+    <rect x="675" y="550" width="170" height="64" rx="10" fill="#ffffff" stroke="#8c959f"/>
+    <text x="760" y="577" font-size="14" font-weight="600" fill="#57606a">Garder</text>
+    <text x="760" y="597" font-size="12" fill="#1f2328">fiche seule</text>
+
+    <rect x="70" y="658" width="300" height="48" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="220" y="687" font-size="14" font-weight="600" fill="#1f2328">Fiche marchande + offre active</text>
+
+    <rect x="530" y="658" width="260" height="48" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="660" y="687" font-size="14" font-weight="600" fill="#1f2328">Fiche marchande, sans offre</text>
+
+    <rect x="70" y="738" width="300" height="56" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="220" y="761" font-size="14" font-weight="600" fill="#1f2328">Triggers de la base</text>
+    <text x="220" y="780" font-size="12" fill="#57606a">historique si le prix change, prix minimum</text>
+
+    <path d="M440 820 L540 860 L440 900 L340 860 z" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+    <text x="440" y="865" font-size="14" font-weight="600" fill="#1f2328">Lecture complète ?</text>
+
+    <rect x="60" y="928" width="280" height="64" rx="10" fill="#e9f7ee" stroke="#1a7f37"/>
+    <text x="200" y="952" font-size="14" font-weight="600" fill="#1a7f37">Péremption</text>
+    <text x="200" y="972" font-size="12" fill="#1f2328">non revue 3 j : stale, 14 j : removed</text>
+
+    <rect x="540" y="928" width="280" height="64" rx="10" fill="#fff0f0" stroke="#cf222e"/>
+    <text x="680" y="952" font-size="14" font-weight="600" fill="#cf222e">Rien n'est périmé</text>
+    <text x="680" y="972" font-size="12" fill="#1f2328">blocage ou plus de 20 % de pannes</text>
+
+    <rect x="270" y="1030" width="340" height="56" rx="10" fill="#1f2328"/>
+    <text x="440" y="1053" font-size="14" font-weight="600" fill="#ffffff">Clore ingestion_run</text>
+    <text x="440" y="1072" font-size="12" fill="#d0d7de">compteurs et 50 erreurs au plus</text>
+  </g>
+</svg>
+      <figcaption>Le flux complet d'une collecte, de la commande à la péremption des offres.</figcaption>
+    </figure>
+
+    <figure class="diagram">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" role="img" aria-label="États d'une offre : active, stale après 3 jours sans être revue, removed après 14 jours ; une offre revue redevient active" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect width="840" height="340" fill="#ffffff"/>
+
+  <g fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M48 172 H78"/>
+    <path d="M250 172 H353"/>
+    <path d="M525 172 H628"/>
+    <path d="M110 140 C110 92, 160 92, 160 138"/>
+    <path d="M230 140 C300 40, 640 40, 700 138"/>
+    <path d="M440 204 C440 252, 200 252, 200 206"/>
+    <path d="M715 204 C715 330, 130 330, 130 206"/>
+  </g>
+
+  <circle cx="40" cy="172" r="8" fill="#1f2328"/>
+
+  <g font-size="12" fill="#57606a" text-anchor="middle">
+    <text x="40" y="200">offre vue</text>
+    <text x="135" y="84">revue</text>
+    <text x="302" y="162">non revue 3 j</text>
+    <text x="577" y="162">non revue 14 j</text>
+    <text x="465" y="58">retirée par le marchand ou un admin</text>
+    <text x="320" y="262">revue à nouveau</text>
+    <text x="422" y="318">réapparaît chez le marchand</text>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="80" y="140" width="170" height="64" rx="10" fill="#e9f7ee" stroke="#1a7f37"/>
+    <text x="165" y="167" font-size="15" font-weight="600" fill="#1a7f37">active</text>
+    <text x="165" y="187" font-size="12" fill="#1f2328">visible du public</text>
+
+    <rect x="355" y="140" width="170" height="64" rx="10" fill="#fff8e6" stroke="#9a6700"/>
+    <text x="440" y="167" font-size="15" font-weight="600" fill="#9a6700">stale</text>
+    <text x="440" y="187" font-size="12" fill="#1f2328">cachée, gardée en base</text>
+
+    <rect x="630" y="140" width="170" height="64" rx="10" fill="#f6f8fa" stroke="#8c959f"/>
+    <text x="715" y="167" font-size="15" font-weight="600" fill="#57606a">removed</text>
+    <text x="715" y="187" font-size="12" fill="#1f2328">considérée disparue</text>
+  </g>
+</svg>
+      <figcaption>La vie d'une offre : cachée après 3 jours sans être revue, retirée après 14, active à nouveau dès qu'elle réapparaît.</figcaption>
+    </figure>
 
     <section id="decoupage">
       <h2>Découpage</h2>
@@ -1086,10 +1263,441 @@ describe("collecte (base locale)", () =&gt; {
       </article>
     </section>
 
+    <section id="commande">
+      <h2>La commande (4c)</h2>
+      <p>Il ne manquait que le point d'entrée : lire les marchands actifs, choisir les marques à collecter, lancer <code>run.js</code> pour chacun et afficher un résumé.</p>
+
+      <article class="file" id="cli">
+        <h3>cli.js</h3>
+        <span class="path">meubly-back/ingestion/cli.js</span>
+<pre><code class="language-javascript">// Commande de collecte : npm run ingest -- --partner &lt;nom&gt; | --all [--brand &lt;marque&gt;] [--dry-run]
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import dotenv from "dotenv";
+import { adapters } from "./adapters/index.js";
+import { canonicalBrand, commonBrands } from "./brands.js";
+import { createPoliteFetch } from "./politeFetch.js";
+import { runPartner } from "./run.js";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "host.docker.internal"]);
+const USAGE = "Usage : npm run ingest -- --partner &lt;nom&gt; | --all [--brand &lt;marque&gt;] [--dry-run]";
+const noop = async () =&gt; {};
+
+/** Depot qui lit la base mais n'ecrit rien : les compteurs d'un passage a blanc. */
+export const dryRun = (repo) =&gt; ({
+  ...repo,
+  startRun: async () =&gt; null,
+  finishRun: noop,
+  upsertPartnerProduct: async () =&gt; null,
+  createProduct: async () =&gt; null,
+  createFurniture: async (item) =&gt; `dry-run:${item.externalId}`,
+  fillEmptyFields: noop,
+  upsertOffer: noop,
+  addCandidates: noop,
+  expireOffers: noop,
+  purgeOldClicks: noop,
+});
+
+/**
+ * Collecte les marchands demandes. Les marques sont lues chez tous les marchands actifs : on ne
+ * collecte que celles vendues par au moins deux d'entre eux, chacun avec ses propres noms.
+ * Un marchand sans marque commune (ou dont les marques n'ont pas pu etre lues) est ignore :
+ * une execution vide perimerait toutes ses offres.
+ * @param {{
+ *   partners: { partner_id: string, name: string, adapter: string, adapter_config: object }[],
+ *   only?: string, brand?: string, repo: object, fetchText: (url: string) =&gt; Promise&lt;string&gt;,
+ *   registry?: Record&lt;string, import("./adapters/index.js").Adapter&gt;, log?: (line: string) =&gt; void,
+ * }} options
+ */
+export async function ingestPartners({
+  partners,
+  only,
+  brand,
+  repo,
+  fetchText,
+  registry = adapters,
+  log = console.log,
+}) {
+  const usable = partners.filter((partner) =&gt; registry[partner.adapter]);
+  const sets = [];
+  for (const partner of usable) {
+    try {
+      const ctx = { config: partner.adapter_config, fetchText };
+      sets.push(await registry[partner.adapter].listBrands(ctx));
+    } catch (error) {
+      log(`${partner.name} : marques illisibles (${error.message})`);
+      sets.push(new Set());
+    }
+  }
+  const common = commonBrands(sets);
+  if (brand) {
+    const wanted = canonicalBrand(brand);
+    for (const name of common) if (name !== wanted) common.delete(name);
+  }
+
+  const results = [];
+  for (const [i, partner] of usable.entries()) {
+    if (only &amp;&amp; partner.name.toLowerCase() !== only.toLowerCase()) continue;
+    const brands = new Set([...sets[i]].filter((name) =&gt; common.has(canonicalBrand(name))));
+    if (!brands.size) {
+      log(`${partner.name} : aucune marque commune, ignore`);
+      continue;
+    }
+    const adapter = registry[partner.adapter];
+    const result = await runPartner({ partner, adapter, brands, repo, fetchText });
+    log(
+      `${partner.name} : ${result.status}, ${result.seen} vus, ${result.created} crees, ` +
+        `${result.updated} mis a jour, ${result.errors.length} erreurs`
+    );
+    results.push(result);
+  }
+  return results;
+}
+
+/** Sans SUPABASE_URL, prend la stack locale du .env racine, comme les tests base. */
+function useLocalStackByDefault() {
+  if (process.env.SUPABASE_URL) return;
+  const local = {};
+  dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)), processEnv: local });
+  if (!local.SERVICE_ROLE_KEY) throw new Error("SERVICE_ROLE_KEY absente du .env racine.");
+  process.env.SUPABASE_URL = local.SUPABASE_PUBLIC_URL || "http://127.0.0.1:54321";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = local.SERVICE_ROLE_KEY;
+}
+
+async function main() {
+  const { values } = parseArgs({
+    options: {
+      partner: { type: "string" },
+      all: { type: "boolean" },
+      brand: { type: "string" },
+      "dry-run": { type: "boolean" },
+    },
+  });
+  if (!values.all === !values.partner) throw new Error(USAGE);
+  useLocalStackByDefault();
+  const host = new URL(process.env.SUPABASE_URL).hostname;
+  if (!LOCAL_HOSTS.has(host) &amp;&amp; process.env.INGEST_ALLOW_REMOTE !== "1") {
+    throw new Error(`Base distante (${host}) refusee : INGEST_ALLOW_REMOTE=1 pour l'autoriser.`);
+  }
+
+  // Import tardif : supabase.js lit process.env au chargement.
+  const { ingestionRepository } = await import("../repositories/ingestionRepository.js");
+  const repo = values["dry-run"] ? dryRun(ingestionRepository) : ingestionRepository;
+  const partners = await repo.listActiveAdapterPartners();
+  if (
+    values.partner &amp;&amp;
+    !partners.some((p) =&gt; p.name.toLowerCase() === values.partner.toLowerCase())
+  ) {
+    throw new Error(`Marchand inconnu ou sans adaptateur : ${values.partner}`);
+  }
+
+  const results = await ingestPartners({
+    partners,
+    only: values.partner,
+    brand: values.brand,
+    repo,
+    fetchText: createPoliteFetch(),
+  });
+  if (values.all) await repo.purgeOldClicks(new Date());
+  if (results.some((result) =&gt; result.status === "failed")) process.exitCode = 1;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error) =&gt; {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}</code></pre>
+        <ul class="notes">
+          <li><b>ingestPartners</b><span>Toute la logique est dans une fonction exportée qui reçoit le dépôt et les adaptateurs : le test la lance sans base ni réseau. <code>main()</code> ne fait que lire les options et brancher les vrais modules.</span></li>
+          <li><b>marques illisibles</b><span>Un marchand dont la liste des marques ne se lit pas est ignoré. Sans ça, il recevrait une liste vide, ne verrait aucun article et la péremption retirerait toutes ses offres.</span></li>
+          <li><b>ses propres noms</b><span>On compare les formes canoniques, mais chaque marchand reçoit les noms qu'il utilise lui-même (« HAY Denmark » ou « HAY »).</span></li>
+          <li><b>--brand</b><span>Limite la collecte à une marque pour les essais. Ajouté au plan : la collecte complète demande des milliers de fiches à 2 s l'une.</span></li>
+          <li><b>--dry-run</b><span>Enveloppe le dépôt : les lectures sont réelles, les écritures ne font rien. On voit ce qui serait créé sans rien toucher.</span></li>
+          <li><b>stack locale par défaut</b><span>La commande refuse une URL Supabase distante sauf avec <code>INGEST_ALLOW_REMOTE=1</code> : on ne collecte pas en production par erreur.</span></li>
+          <li><b>garde d'import</b><span>Le <code>if (process.argv[1] === …)</code> final : importer le fichier dans un test ne lance rien.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="politefetch">
+        <h3>politeFetch.js : relance après coupure réseau</h3>
+        <span class="path">meubly-back/ingestion/politeFetch.js</span>
+        <p>Le premier essai sur Connox s'est arrêté au bout de 12 minutes sur un « fetch failed » : une coupure réseau, pas un blocage. La relance existante (trois essais à une minute d'écart après un 429) couvre maintenant aussi ce cas.</p>
+<pre><code class="language-javascript">// Requetes "polies" vers les marchands : agent declare, robots.txt, 1 requete / 2 s par hote.
+// Aucun contournement : un refus leve BlockedError et la collecte de ce marchand s'arrete.
+
+const CHALLENGE_MARKERS = /captcha|datadome|cf-chl/i;
+const RETRY_DELAY_MS = 60_000;
+const MAX_RETRIES = 3;
+
+export class BlockedError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "BlockedError";
+  }
+}
+
+export class HttpError extends Error {
+  constructor(status, url) {
+    super(`HTTP ${status} ${url}`);
+    this.name = "HttpError";
+    this.status = status;
+  }
+}
+
+const defaultSleep = (ms) =&gt; new Promise((resolve) =&gt; setTimeout(resolve, ms));
+
+/** Regles Allow/Disallow pour PrixoliBot : son propre groupe s'il existe, sinon le groupe "*". */
+function parseRobots(text) {
+  const groups = [];
+  let current = null;
+  let lastWasAgent = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const match = raw
+      .replace(/#.*/, "")
+      .trim()
+      .match(/^([a-z-]+)\s*:\s*(.*)$/i);
+    if (!match) continue;
+    const key = match[1].toLowerCase();
+    const value = match[2].trim();
+    if (key === "user-agent") {
+      if (!lastWasAgent) groups.push((current = { agents: [], rules: [] }));
+      current.agents.push(value.toLowerCase());
+      lastWasAgent = true;
+    } else {
+      lastWasAgent = false;
+      if (current &amp;&amp; value &amp;&amp; (key === "allow" || key === "disallow")) {
+        current.rules.push({ allow: key === "allow", path: value });
+      }
+    }
+  }
+  const own = groups.filter((group) =&gt; group.agents.includes("prixolibot"));
+  const chosen = own.length ? own : groups.filter((group) =&gt; group.agents.includes("*"));
+  return chosen.flatMap((group) =&gt; group.rules);
+}
+
+/** Motif robots.txt ("*" = n'importe quoi, "$" final = fin d'URL) en expression reguliere. */
+function toRegex(pattern) {
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&amp;").replace(/\*/g, ".*");
+  return new RegExp(`^${escaped.replace(/\\\$$/, "$")}`);
+}
+
+/** La regle la plus longue qui correspond l'emporte ; a egalite, Allow gagne. */
+function isAllowed(rules, path) {
+  let best = null;
+  for (const rule of rules) {
+    if (!toRegex(rule.path).test(path)) continue;
+    const longer = !best || rule.path.length &gt; best.path.length;
+    const tieAllow = best &amp;&amp; rule.path.length === best.path.length &amp;&amp; rule.allow;
+    if (longer || tieAllow) best = rule;
+  }
+  return !best || best.allow;
+}
+
+/**
+ * Cree une fonction qui lit une URL marchande et renvoie son corps texte.
+ * Rien ne part sur le reseau avant le premier appel.
+ * @param {{ botUrl?: string, delayMs?: number, fetchImpl?: typeof fetch, sleep?: (ms: number) =&gt; Promise&lt;void&gt; }} [options]
+ * @returns {(url: string) =&gt; Promise&lt;string&gt;}
+ */
+export function createPoliteFetch({
+  botUrl = "https://github.com/Sacha200/meubly",
+  delayMs = 2000,
+  fetchImpl = fetch,
+  sleep = defaultSleep,
+} = {}) {
+  const headers = { "User-Agent": `PrixoliBot/1.0 (+${botUrl})` };
+  const visitedHosts = new Set();
+  const robotsByOrigin = new Map();
+
+  async function request(url) {
+    const { host } = new URL(url);
+    if (visitedHosts.has(host)) await sleep(delayMs);
+    visitedHosts.add(host);
+    return fetchImpl(url, { headers });
+  }
+
+  /** Reessaie apres un 429 ou une coupure reseau, 3 fois au plus, une minute d'ecart. */
+  async function requestWithRetry(url) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await request(url);
+        if (response.status !== 429 || attempt === MAX_RETRIES) return response;
+      } catch (error) {
+        if (attempt === MAX_RETRIES) throw error;
+      }
+      await sleep(RETRY_DELAY_MS);
+    }
+  }
+
+  async function robotsRules(origin) {
+    if (!robotsByOrigin.has(origin)) {
+      const response = await requestWithRetry(`${origin}/robots.txt`);
+      robotsByOrigin.set(origin, response.ok ? parseRobots(await response.text()) : []);
+    }
+    return robotsByOrigin.get(origin);
+  }
+
+  return async function politeFetch(url) {
+    const { origin, pathname, search } = new URL(url);
+    if (!isAllowed(await robotsRules(origin), pathname + search)) {
+      throw new BlockedError(`Interdit par robots.txt : ${url}`);
+    }
+    const response = await requestWithRetry(url);
+    const body = await response.text();
+    if (response.status === 403 || (body.length &lt; 20_000 &amp;&amp; CHALLENGE_MARKERS.test(body))) {
+      throw new BlockedError(`Acces refuse (${response.status}) : ${url}`);
+    }
+    if (!response.ok) throw new HttpError(response.status, url);
+    return body;
+  };
+}</code></pre>
+      </article>
+
+      <article class="file" id="clitests">
+        <h3>Les tests</h3>
+        <span class="path">meubly-back/tests/unit/ingestion/cli.test.js</span>
+<pre><code class="language-javascript">import { describe, it, expect, vi } from "vitest";
+import { dryRun, ingestPartners } from "../../../ingestion/cli.js";
+
+const partner = (name, brands) =&gt; ({
+  partner_id: name,
+  name,
+  adapter: "fake",
+  adapter_config: { name, brands },
+});
+
+/** Adaptateur factice : ses marques viennent de la config, il note celles qu'on lui demande. */
+function fakeRegistry(items = []) {
+  const asked = {};
+  const fake = {
+    async listBrands({ config }) {
+      if (!config.brands) throw new Error("hors ligne");
+      return new Set(config.brands);
+    },
+    async *listItems({ config }, brands) {
+      asked[config.name] = [...brands];
+      yield* items;
+    },
+  };
+  return { registry: { fake }, asked };
+}
+
+/** Depot de test : chaque methode est un espion, les lectures ne trouvent rien. */
+function fakeRepo() {
+  return {
+    startRun: vi.fn(async () =&gt; 1),
+    finishRun: vi.fn(),
+    knownPages: vi.fn(async () =&gt; new Map()),
+    furnitureByGtin: vi.fn(async () =&gt; null),
+    findSimilar: vi.fn(async () =&gt; []),
+    productIdsForPage: vi.fn(async () =&gt; []),
+    upsertPartnerProduct: vi.fn(async () =&gt; "pp"),
+    createProduct: vi.fn(async () =&gt; "p"),
+    createFurniture: vi.fn(async () =&gt; "f"),
+    fillEmptyFields: vi.fn(),
+    upsertOffer: vi.fn(),
+    addCandidates: vi.fn(),
+    expireOffers: vi.fn(),
+    purgeOldClicks: vi.fn(),
+  };
+}
+
+const run = (partners, options = {}) =&gt; {
+  const { registry, asked } = fakeRegistry(options.items);
+  const log = vi.fn();
+  const repo = options.repo ?? fakeRepo();
+  const done = ingestPartners({
+    partners,
+    repo,
+    registry,
+    log,
+    fetchText: async () =&gt; "",
+    ...options,
+  });
+  return done.then((results) =&gt; ({ results, asked, log, repo }));
+};
+
+describe("ingestPartners", () =&gt; {
+  it("lit chez chaque marchand ses propres noms des marques communes", async () =&gt; {
+    const { results, asked, log } = await run([
+      partner("A", ["hay denmark", "muuto"]),
+      partner("B", ["hay"]),
+      partner("C", ["gubi"]),
+    ]);
+    expect(asked).toEqual({ A: ["hay denmark"], B: ["hay"] });
+    expect(results).toHaveLength(2);
+    expect(log).toHaveBeenCalledWith("C : aucune marque commune, ignore");
+  });
+
+  it("ignore un marchand dont les marques sont illisibles, sans le perimer", async () =&gt; {
+    const { asked, log } = await run([
+      partner("A", ["hay"]),
+      partner("B", null),
+      partner("C", ["hay"]),
+    ]);
+    expect(asked).toEqual({ A: ["hay"], C: ["hay"] });
+    expect(log).toHaveBeenCalledWith("B : marques illisibles (hors ligne)");
+  });
+
+  it("ne collecte que le marchand et la marque demandes", async () =&gt; {
+    const { asked } = await run([partner("A", ["hay", "muuto"]), partner("B", ["hay", "muuto"])], {
+      only: "b",
+      brand: "HAY",
+    });
+    expect(asked).toEqual({ B: ["hay"] });
+  });
+});
+
+describe("dryRun", () =&gt; {
+  it("compte sans rien ecrire", async () =&gt; {
+    const repo = fakeRepo();
+    const item = { externalId: "v1", pageId: "p1", gtin: "5710441309116", brand: "HAY" };
+    const { results } = await run([partner("A", ["hay"]), partner("B", ["hay"])], {
+      only: "A",
+      repo: dryRun(repo),
+      items: [item],
+    });
+    expect(results[0]).toMatchObject({ status: "succeeded", seen: 1, created: 1 });
+    for (const write of ["startRun", "createFurniture", "upsertOffer", "expireOffers"]) {
+      expect(repo[write]).not.toHaveBeenCalled();
+    }
+  });
+});</code></pre>
+        <ul class="notes">
+          <li><b>adaptateur factice</b><span>Ses marques viennent de sa config ; une config sans marques simule un catalogue hors ligne. Il note les marques qu'on lui demande, c'est ce que vérifient les tests.</span></li>
+          <li><b>dryRun</b><span>Le dernier test passe le faux dépôt dans <code>dryRun</code> et vérifie qu'aucune écriture n'a été appelée, alors que le résumé compte bien un meuble créé.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="essai">
+        <h3>L'essai réel</h3>
+        <p>Sur la base locale, avec Connox et Fleux comme marchands : <code>npm run ingest -- --all --brand hay</code>, puis <code>--partner connox --brand hay</code> pour les relances.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Exécution</th><th>Statut</th><th>Vus</th><th>Créés</th><th>Offres sur meuble existant</th><th>Durée</th></tr></thead>
+            <tbody>
+              <tr><td>Fleux</td><td>succeeded</td><td>296</td><td>296</td><td>0</td><td></td></tr>
+              <tr><td>Connox, premier essai</td><td>failed (coupure réseau)</td><td>1134</td><td>940</td><td>20</td><td>12 min</td></tr>
+              <tr><td>Connox, après la relance réseau</td><td>partial</td><td>2695</td><td>1400</td><td>1100</td><td>1 h 47</td></tr>
+              <tr><td>Connox, deuxième passage</td><td>succeeded</td><td>2696</td><td>0</td><td>2501</td><td>25 min</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="notes">
+          <li><b>comparaison</b><span>2636 meubles HAY, dont 161 avec au moins deux offres ; 2797 offres actives.</span></li>
+          <li><b>idempotent</b><span>Le deuxième passage ne crée rien : il met à jour les offres. Les 195 articles sans EAN restent sans offre, comme prévu.</span></li>
+          <li><b>knownPages</b><span>Les pages inchangées ne sont pas relues : 25 minutes au lieu de 1 h 47.</span></li>
+          <li><b>partial</b><span>27 notes « page rattachée à plusieurs produits » : Fleux sépare certains coloris en pages distinctes, Connox les regroupe. Ce n'est pas une panne ; l'écran admin (tâche 8) devra distinguer ces avertissements des erreurs.</span></li>
+          <li><b>13 marques communes</b><span>Connox et Fleux ne partagent que 13 marques (Bloomingville, Broste Copenhagen, Ethnicraft, Ferm Living, HAY, Hofats, House Doctor, Klevering, Liewood, Montana, Seletti, Serax, String Furniture). Nordic Nest (tâche 5) en ajoutera beaucoup.</span></li>
+        </ul>
+      </article>
+    </section>
+
     <section id="verifs">
       <h2>Vérifications</h2>
       <div>
-        <div class="cmd"><code>npm run test:run</code><span class="chip ok">164 verts · 19 fichiers</span></div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">170 verts · 20 fichiers</span></div>
         <div class="cmd"><code>npm run test:db</code><span class="chip ok">87 verts, dont 9 de collecte (4b)</span></div>
         <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
         <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
@@ -1102,7 +1710,8 @@ describe("collecte (base locale)", () =&gt; {
         <li><b>Décider sans la base.</b> La logique de rapprochement se teste en quelques millisecondes ; la base ne sert qu'à fournir les réponses.</li>
         <li><b>Jamais de meuble sans EAN.</b> Un rapprochement par le titre reste une proposition.</li>
         <li><b>Un blocage ne périme rien.</b> Sans lecture complète, on ne sait pas ce qui a disparu : on garde tout.</li>
-        <li><b>Suite :</b> 4c, la commande <code>npm run ingest</code> et un essai réel sur Connox et Fleux.</li>
+        <li><b>Un catalogue illisible ne compte pas.</b> Mieux vaut ignorer un marchand que lui passer une liste vide.</li>
+        <li><b>Suite :</b> tâche 5, l'adaptateur Nordic Nest.</li>
       </ul>
     </section>
   </main>

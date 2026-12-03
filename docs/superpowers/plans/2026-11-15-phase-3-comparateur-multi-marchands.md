@@ -213,10 +213,10 @@ Branche `feat/ingestion-run`.
   - peremption : apres une execution reussie, offre vue il y a 5 jours -> `stale`, vue il y a 15 jours et deja `stale` -> `removed` ;
   - une ligne `ingestion_run` par execution avec `finished_at` et les compteurs.
 - [x] **Step 3 :** lancer les deux suites, attendu : echec.
-- [ ] **Step 4 :** Ecrire la migration, puis `brands.js`, `categoryMap.js`, `match.js`, `ingestionRepository.js`, `run.js`, `cli.js`.
-- [ ] **Step 5 :** `db reset`, `npm run test:db`, `npm run test:run`. Attendu : vert.
-- [ ] **Step 6 : essai reel local.** Creer en local les partenaires Connox, Fleux (`adapter = 'shopify'`), lancer `npm run ingest -- --all`. Attendu : des produits a plusieurs offres visibles dans Studio (:54323), executions `succeeded`. Noter les compteurs dans la PR.
-- [ ] **Step 7 :** Mettre a jour les deux diagrammes. Commit, PR.
+- [x] **Step 4 :** Ecrire la migration, puis `brands.js`, `categoryMap.js`, `match.js`, `ingestionRepository.js`, `run.js`, `cli.js`.
+- [x] **Step 5 :** `db reset`, `npm run test:db`, `npm run test:run`. Attendu : vert. (`db reset` saute en 4c pour garder les donnees de l essai : migration deja appliquee en 4b.)
+- [x] **Step 6 : essai reel local.** Creer en local les partenaires Connox, Fleux (`adapter = 'shopify'`), lancer `npm run ingest -- --all`. Attendu : des produits a plusieurs offres visibles dans Studio (:54323), executions `succeeded`. Noter les compteurs dans la PR. Fait avec `--brand hay` (collecte complete trop longue pour un essai) : voir la PR de la 4c.
+- [x] **Step 7 :** Mettre a jour les deux diagrammes. Commit, PR.
 
 ### Task 5: Adaptateur Nordic Nest
 
