@@ -1,5 +1,6 @@
 // Carnet de bord : genere docs/carnet/<phase>/*.html depuis docs/carnet/src/<phase>/*.html.
-// Remplace {{css}} par src/carnet.css et {{code:chemin}} par le contenu reel du fichier du depot,
+// Remplace {{css}} par src/carnet.css, {{svg:chemin}} par un schema du depot insere tel quel,
+// et {{code:chemin}} par le contenu reel du fichier du depot,
 // pour que le code affiche soit toujours celui qui est commite.
 // Usage, depuis la racine du depot : node docs/carnet/build.mjs
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
@@ -20,10 +21,11 @@ for (const phase of readdirSync(src, { withFileTypes: true }).filter((d) => d.is
   for (const page of readdirSync(join(src, phase.name)).filter((f) => f.endsWith(".html"))) {
     const html = readFileSync(join(src, phase.name, page), "utf8")
       .replace("{{css}}", css)
+      .replace(/\{\{svg:([^}]+)\}\}/g, (_, path) => readFileSync(join(repo, path), "utf8").trim())
       .replace(/\{\{code:([^}]+)\}\}/g, (_, path) =>
         escape(readFileSync(join(repo, path), "utf8").replace(/\r\n/g, "\n").trimEnd())
       );
-    if (/\{\{(css|code:)/.test(html)) throw new Error(`${page} : marqueur non remplace`);
+    if (/\{\{(css|code:|svg:)/.test(html)) throw new Error(`${page} : marqueur non remplace`);
     writeFileSync(join(here, phase.name, page), head + html);
     console.log(`${phase.name}/${page}`);
   }

@@ -92,10 +92,15 @@ export function createPoliteFetch({
     return fetchImpl(url, { headers });
   }
 
+  /** Reessaie apres un 429 ou une coupure reseau, 3 fois au plus, une minute d'ecart. */
   async function requestWithRetry(url) {
     for (let attempt = 0; ; attempt++) {
-      const response = await request(url);
-      if (response.status !== 429 || attempt === MAX_RETRIES) return response;
+      try {
+        const response = await request(url);
+        if (response.status !== 429 || attempt === MAX_RETRIES) return response;
+      } catch (error) {
+        if (attempt === MAX_RETRIES) throw error;
+      }
       await sleep(RETRY_DELAY_MS);
     }
   }

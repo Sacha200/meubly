@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" role="img" aria-label="États d'une offre : active, stale après 3 jours sans être revue, removed après 14 jours ; une offre revue redevient active" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect width="840" height="340" fill="#ffffff"/>
+
+  <g fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M48 172 H78"/>
+    <path d="M250 172 H353"/>
+    <path d="M525 172 H628"/>
+    <path d="M110 140 C110 92, 160 92, 160 138"/>
+    <path d="M230 140 C300 40, 640 40, 700 138"/>
+    <path d="M440 204 C440 252, 200 252, 200 206"/>
+    <path d="M715 204 C715 330, 130 330, 130 206"/>
+  </g>
+
+  <circle cx="40" cy="172" r="8" fill="#1f2328"/>
+
+  <g font-size="12" fill="#57606a" text-anchor="middle">
+    <text x="40" y="200">offre vue</text>
+    <text x="135" y="84">revue</text>
+    <text x="302" y="162">non revue 3 j</text>
+    <text x="577" y="162">non revue 14 j</text>
+    <text x="465" y="58">retirée par le marchand ou un admin</text>
+    <text x="320" y="262">revue à nouveau</text>
+    <text x="422" y="318">réapparaît chez le marchand</text>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="80" y="140" width="170" height="64" rx="10" fill="#e9f7ee" stroke="#1a7f37"/>
+    <text x="165" y="167" font-size="15" font-weight="600" fill="#1a7f37">active</text>
+    <text x="165" y="187" font-size="12" fill="#1f2328">visible du public</text>
+
+    <rect x="355" y="140" width="170" height="64" rx="10" fill="#fff8e6" stroke="#9a6700"/>
+    <text x="440" y="167" font-size="15" font-weight="600" fill="#9a6700">stale</text>
+    <text x="440" y="187" font-size="12" fill="#1f2328">cachée, gardée en base</text>
+
+    <rect x="630" y="140" width="170" height="64" rx="10" fill="#f6f8fa" stroke="#8c959f"/>
+    <text x="715" y="167" font-size="15" font-weight="600" fill="#57606a">removed</text>
+    <text x="715" y="187" font-size="12" fill="#1f2328">considérée disparue</text>
+  </g>
+</svg>

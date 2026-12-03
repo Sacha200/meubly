@@ -24,6 +24,10 @@
       <li class="sub"><a href="#repository">ingestionRepository.js</a></li>
       <li class="sub"><a href="#run">run.js</a></li>
       <li class="sub"><a href="#dbtests">Les tests base</a></li>
+      <li><a href="#commande">La commande (4c)</a></li>
+      <li class="sub"><a href="#cli">cli.js</a></li>
+      <li class="sub"><a href="#politefetch">politeFetch.js</a></li>
+      <li class="sub"><a href="#essai">L'essai réel</a></li>
       <li><a href="#verifs">Vérifications</a></li>
       <li><a href="#retenir">À retenir</a></li>
     </ol>
@@ -38,9 +42,10 @@
       <p class="lede">Décider, pour chaque article lu chez un marchand, s'il rejoint un meuble déjà connu, en crée un nouveau ou attend l'avis d'un admin, puis l'écrire en base avec son offre.</p>
       <div class="meta">
         <span class="chip ok">PR #30 (4a)</span>
-        <span class="chip">4b en cours</span>
-        <span class="chip">feat/ingestion-matching</span>
-        <span class="chip">26 nov. 2026</span>
+        <span class="chip ok">PR #31 (4b)</span>
+        <span class="chip ok">PR #32 (4c)</span>
+        <span class="chip">feat/ingestion-cli</span>
+        <span class="chip">2 déc. 2026</span>
       </div>
     </header>
 
@@ -48,6 +53,16 @@
       <h2>Objectif</h2>
       <p>L'adaptateur de la tâche 3 rend des articles au format commun. Il reste à les relier au catalogue : c'est ce qui permet d'afficher plusieurs marchands sur une même fiche. La règle de la spec (6.4) est simple : <b>l'EAN décide</b>. Sans EAN, on ne crée jamais de meuble automatiquement, on propose au mieux un rapprochement à valider.</p>
     </section>
+
+    <figure class="diagram">
+      {{svg:docs/diagrams/ingestion-flow.svg}}
+      <figcaption>Le flux complet d'une collecte, de la commande à la péremption des offres.</figcaption>
+    </figure>
+
+    <figure class="diagram">
+      {{svg:docs/diagrams/offer-states.svg}}
+      <figcaption>La vie d'une offre : cachée après 3 jours sans être revue, retirée après 14, active à nouveau dès qu'elle réapparaît.</figcaption>
+    </figure>
 
     <section id="decoupage">
       <h2>Découpage</h2>
@@ -181,10 +196,70 @@
       </article>
     </section>
 
+    <section id="commande">
+      <h2>La commande (4c)</h2>
+      <p>Il ne manquait que le point d'entrée : lire les marchands actifs, choisir les marques à collecter, lancer <code>run.js</code> pour chacun et afficher un résumé.</p>
+
+      <article class="file" id="cli">
+        <h3>cli.js</h3>
+        <span class="path">meubly-back/ingestion/cli.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/ingestion/cli.js}}</code></pre>
+        <ul class="notes">
+          <li><b>ingestPartners</b><span>Toute la logique est dans une fonction exportée qui reçoit le dépôt et les adaptateurs : le test la lance sans base ni réseau. <code>main()</code> ne fait que lire les options et brancher les vrais modules.</span></li>
+          <li><b>marques illisibles</b><span>Un marchand dont la liste des marques ne se lit pas est ignoré. Sans ça, il recevrait une liste vide, ne verrait aucun article et la péremption retirerait toutes ses offres.</span></li>
+          <li><b>ses propres noms</b><span>On compare les formes canoniques, mais chaque marchand reçoit les noms qu'il utilise lui-même (« HAY Denmark » ou « HAY »).</span></li>
+          <li><b>--brand</b><span>Limite la collecte à une marque pour les essais. Ajouté au plan : la collecte complète demande des milliers de fiches à 2 s l'une.</span></li>
+          <li><b>--dry-run</b><span>Enveloppe le dépôt : les lectures sont réelles, les écritures ne font rien. On voit ce qui serait créé sans rien toucher.</span></li>
+          <li><b>stack locale par défaut</b><span>La commande refuse une URL Supabase distante sauf avec <code>INGEST_ALLOW_REMOTE=1</code> : on ne collecte pas en production par erreur.</span></li>
+          <li><b>garde d'import</b><span>Le <code>if (process.argv[1] === …)</code> final : importer le fichier dans un test ne lance rien.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="politefetch">
+        <h3>politeFetch.js : relance après coupure réseau</h3>
+        <span class="path">meubly-back/ingestion/politeFetch.js</span>
+        <p>Le premier essai sur Connox s'est arrêté au bout de 12 minutes sur un « fetch failed » : une coupure réseau, pas un blocage. La relance existante (trois essais à une minute d'écart après un 429) couvre maintenant aussi ce cas.</p>
+<pre><code class="language-javascript">{{code:meubly-back/ingestion/politeFetch.js}}</code></pre>
+      </article>
+
+      <article class="file" id="clitests">
+        <h3>Les tests</h3>
+        <span class="path">meubly-back/tests/unit/ingestion/cli.test.js</span>
+<pre><code class="language-javascript">{{code:meubly-back/tests/unit/ingestion/cli.test.js}}</code></pre>
+        <ul class="notes">
+          <li><b>adaptateur factice</b><span>Ses marques viennent de sa config ; une config sans marques simule un catalogue hors ligne. Il note les marques qu'on lui demande, c'est ce que vérifient les tests.</span></li>
+          <li><b>dryRun</b><span>Le dernier test passe le faux dépôt dans <code>dryRun</code> et vérifie qu'aucune écriture n'a été appelée, alors que le résumé compte bien un meuble créé.</span></li>
+        </ul>
+      </article>
+
+      <article class="file" id="essai">
+        <h3>L'essai réel</h3>
+        <p>Sur la base locale, avec Connox et Fleux comme marchands : <code>npm run ingest -- --all --brand hay</code>, puis <code>--partner connox --brand hay</code> pour les relances.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Exécution</th><th>Statut</th><th>Vus</th><th>Créés</th><th>Offres sur meuble existant</th><th>Durée</th></tr></thead>
+            <tbody>
+              <tr><td>Fleux</td><td>succeeded</td><td>296</td><td>296</td><td>0</td><td></td></tr>
+              <tr><td>Connox, premier essai</td><td>failed (coupure réseau)</td><td>1134</td><td>940</td><td>20</td><td>12 min</td></tr>
+              <tr><td>Connox, après la relance réseau</td><td>partial</td><td>2695</td><td>1400</td><td>1100</td><td>1 h 47</td></tr>
+              <tr><td>Connox, deuxième passage</td><td>succeeded</td><td>2696</td><td>0</td><td>2501</td><td>25 min</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="notes">
+          <li><b>comparaison</b><span>2636 meubles HAY, dont 161 avec au moins deux offres ; 2797 offres actives.</span></li>
+          <li><b>idempotent</b><span>Le deuxième passage ne crée rien : il met à jour les offres. Les 195 articles sans EAN restent sans offre, comme prévu.</span></li>
+          <li><b>knownPages</b><span>Les pages inchangées ne sont pas relues : 25 minutes au lieu de 1 h 47.</span></li>
+          <li><b>partial</b><span>27 notes « page rattachée à plusieurs produits » : Fleux sépare certains coloris en pages distinctes, Connox les regroupe. Ce n'est pas une panne ; l'écran admin (tâche 8) devra distinguer ces avertissements des erreurs.</span></li>
+          <li><b>13 marques communes</b><span>Connox et Fleux ne partagent que 13 marques (Bloomingville, Broste Copenhagen, Ethnicraft, Ferm Living, HAY, Hofats, House Doctor, Klevering, Liewood, Montana, Seletti, Serax, String Furniture). Nordic Nest (tâche 5) en ajoutera beaucoup.</span></li>
+        </ul>
+      </article>
+    </section>
+
     <section id="verifs">
       <h2>Vérifications</h2>
       <div>
-        <div class="cmd"><code>npm run test:run</code><span class="chip ok">164 verts · 19 fichiers</span></div>
+        <div class="cmd"><code>npm run test:run</code><span class="chip ok">170 verts · 20 fichiers</span></div>
         <div class="cmd"><code>npm run test:db</code><span class="chip ok">87 verts, dont 9 de collecte (4b)</span></div>
         <div class="cmd"><code>npm run lint</code><span class="chip ok">0 erreur</span></div>
         <div class="cmd"><code>npm run format:check</code><span class="chip ok">conforme</span></div>
@@ -197,7 +272,8 @@
         <li><b>Décider sans la base.</b> La logique de rapprochement se teste en quelques millisecondes ; la base ne sert qu'à fournir les réponses.</li>
         <li><b>Jamais de meuble sans EAN.</b> Un rapprochement par le titre reste une proposition.</li>
         <li><b>Un blocage ne périme rien.</b> Sans lecture complète, on ne sait pas ce qui a disparu : on garde tout.</li>
-        <li><b>Suite :</b> 4c, la commande <code>npm run ingest</code> et un essai réel sur Connox et Fleux.</li>
+        <li><b>Un catalogue illisible ne compte pas.</b> Mieux vaut ignorer un marchand que lui passer une liste vide.</li>
+        <li><b>Suite :</b> tâche 5, l'adaptateur Nordic Nest.</li>
       </ul>
     </section>
   </main>

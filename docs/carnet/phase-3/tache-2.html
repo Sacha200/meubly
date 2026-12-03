@@ -106,6 +106,9 @@ pre code { background: none; padding: 0; font-size: inherit; }
 .hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
 .back { font-size: .85rem; color: var(--muted); text-decoration: none; }
 .back:hover { color: var(--ink); }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
 </style>
 
 <div class="wrap">
@@ -348,10 +351,15 @@ export function createPoliteFetch({
     return fetchImpl(url, { headers });
   }
 
+  /** Reessaie apres un 429 ou une coupure reseau, 3 fois au plus, une minute d'ecart. */
   async function requestWithRetry(url) {
     for (let attempt = 0; ; attempt++) {
-      const response = await request(url);
-      if (response.status !== 429 || attempt === MAX_RETRIES) return response;
+      try {
+        const response = await request(url);
+        if (response.status !== 429 || attempt === MAX_RETRIES) return response;
+      } catch (error) {
+        if (attempt === MAX_RETRIES) throw error;
+      }
       await sleep(RETRY_DELAY_MS);
     }
   }
@@ -459,7 +467,8 @@ const PAGE = "https://shop.test/products/a";
 /** Faux fetch : chaque URL rend ses reponses dans l'ordre ; une URL inconnue rend 404. */
 function setup(routes) {
   const fetchImpl = vi.fn(async (url) =&gt; {
-    const { status = 200, body = "" } = routes[url]?.shift() ?? { status: 404 };
+    const { status = 200, body = "", offline } = routes[url]?.shift() ?? { status: 404 };
+    if (offline) throw new TypeError("fetch failed");
     return new Response(body, { status });
   });
   const sleep = vi.fn(async () =&gt; {});
@@ -500,6 +509,21 @@ describe("politeFetch", () =&gt; {
     const { get, sleep } = setup({ [PAGE]: [{ status: 429 }, { body: "ok" }] });
     expect(await get(PAGE)).toBe("ok");
     expect(sleep).toHaveBeenCalledWith(60000);
+  });
+
+  it("reessaie apres 60 s sur une coupure reseau", async () =&gt; {
+    const { get, sleep } = setup({
+      [PAGE]: [{ offline: true }, { body: "ok" }],
+    });
+    expect(await get(PAGE)).toBe("ok");
+    expect(sleep).toHaveBeenCalledWith(60000);
+  });
+
+  it("abandonne apres 3 nouvelles tentatives sur coupure reseau", async () =&gt; {
+    const offline = { offline: true };
+    const { get, fetchImpl } = setup({ [PAGE]: [offline, offline, offline, offline] });
+    await expect(get(PAGE)).rejects.toThrow("fetch failed");
+    expect(fetchImpl.mock.calls.filter(([url]) =&gt; url === PAGE)).toHaveLength(4);
   });
 
   it("abandonne apres 3 nouvelles tentatives sur 429", async () =&gt; {
