@@ -66,6 +66,8 @@
 
     <section id="vue">
       <h2>La page</h2>
+      {{capture:t11-fiche-1280|Haut de la fiche à 1280 px : images, liste déroulante des variantes avec prix, encadré meilleur prix, onglets collants}}
+      {{capture:t11-fiche-375|La fiche à 375 px, après correction du débordement du bloc image}}
 <pre><code class="language-html">{{code:meubly-front/src/views/ProductView.vue}}</code></pre>
       <ul class="notes">
         <li><b>variant</b><span>Calculée depuis l'URL : l'adresse reste la seule source, un lien partagé ouvre la même variante.</span></li>
@@ -75,6 +77,7 @@
 
     <section id="offres">
       <h2>La liste des offres</h2>
+      {{capture:t11-offres-1280|Les offres de la table Palissade : Connox 614,50 €, Nordic Nest 849 €, phrase de transparence, historique encore vide}}
 <pre><code class="language-html">{{code:meubly-front/src/components/Product/OfferList.vue}}</code></pre>
       <ul class="notes">
         <li><b>rel</b><span><code>noopener nofollow</code>, plus <code>sponsored</code> pour un marchand affilié, comme le demande Google pour les liens rémunérés.</span></li>

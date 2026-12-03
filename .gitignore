@@ -33,3 +33,6 @@ bd/ingestion/ikea_seed.sql
 
 # Graphify (graphe de code local, regenere par `graphify update .`)
 graphify-out/
+
+# Captures du carnet : photos de marchands, publiees seulement dans le carnet en ligne (prive)
+docs/carnet/*/captures/
