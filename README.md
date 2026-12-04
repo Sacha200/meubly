@@ -166,32 +166,32 @@ Apres un changement de dependances : `up -d --build --renew-anon-volumes meubly-
 
 ---
 
-## Ingestion de donnees
+## Collecte des prix (phase 3)
 
-Le service `ingestion` tourne avec le profil `ingestion`.
+Le code est dans `meubly-back/ingestion/` (adaptateurs Shopify et Nordic Nest, robot `PrixoliBot` poli : `robots.txt` respecte, une requete toutes les 2 s par site). Les marchands collectes sont les partenaires actifs qui ont un `adapter` en base.
 
-### Lancer l'ingestion en service
-
-```bash
-docker compose --profile ingestion up -d ingestion
-```
-
-### Run unique (batch manuel)
+### En local
 
 ```bash
-docker compose --profile ingestion run --rm -e RUN_ONCE=true ingestion
+cd meubly-back
+npm run ingest -- --partner "Connox"            # un marchand
+npm run ingest -- --all                         # tous
+npm run ingest -- --partner "Fleux" --brand HAY # une marque
+npm run ingest -- --partner "Fleux" --dry-run   # compte sans rien ecrire
 ```
 
-### Logs ingestion
+Sans `SUPABASE_URL`, la commande vise la stack locale. Une base distante est refusee sauf avec `INGEST_ALLOW_REMOTE=1`. Chaque execution laisse une ligne `ingestion_run` (ecran admin « Flux ») et purge les clics sortants de plus de 13 mois.
 
-```bash
-docker logs -f ingestion
-```
+### En production (GitHub Actions)
 
-Notes IKEA :
-- Par defaut, tentative en guest token
-- Si `401 Unauthorized`, definir `IKEA_TOKEN` dans `.env`
-- Activer `IKEA_DEBUG=true` pour investiguer le parsing
+Workflow `.github/workflows/ingest.yml` : une tache par marchand (Connox, Fleux, Nordic Nest), 5 h 30 maximum chacune, une seule execution a la fois par marchand.
+
+- **Secrets du depot** (Settings > Secrets and variables > Actions), poses par le proprietaire : `INGEST_SUPABASE_URL` (URL du projet) et `INGEST_SUPABASE_SERVICE_ROLE_KEY` (cle service role).
+- **Lancement manuel** : Actions > ingest > Run workflow, champ `partner` (vide = tous), case `dry_run` pour compter sans ecrire.
+- **Planification** : `0 3 * * *` (3 h UTC), activee a la bascule de la phase 3 (bloc `schedule` du workflow).
+- Une tache en echec ne bloque pas les autres ; le detail est dans le journal de la tache et dans l'ecran « Flux ».
+
+L'ancien service `bd/ingestion` (IKEA) est incompatible avec le schema actuel : ne pas le lancer, il sera supprime a la bascule.
 
 ---
 
