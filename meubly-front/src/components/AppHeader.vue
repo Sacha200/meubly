@@ -4,14 +4,14 @@
   >
     <div class="container mx-auto flex justify-between items-center p-4">
       <!-- Logo -->
-      <div class="text-3xl font-bold text-primary-500 dark:text-primary-400">
-        <router-link to="/">Meubly</router-link>
-      </div>
+      <router-link to="/" aria-label="Prixoli, accueil" class="text-2xl no-underline">
+        <BrandLogo />
+      </router-link>
 
       <!-- Navigation -->
       <nav class="flex items-center">
         <!-- Theme Toggle -->
-        <ThemeToggle class="mr-4" />
+        <ThemeToggle class="mr-2" />
 
         <!-- Favoris -->
         <a
@@ -206,19 +206,6 @@
 
         <!-- Connexion -->
         <div v-if="isConnected" class="flex items-center">
-          <span v-if="userName" class="mr-2 text-sm text-gray-700 dark:text-gray-200">
-            {{ userName }}
-          </span>
-          <span
-            v-if="roleLabel"
-            class="mr-2 px-3 py-1 rounded-full font-medium text-xs"
-            :class="roleBadgeClass"
-          >
-            {{ roleLabel }}
-          </span>
-          <span class="mr-2 px-4 py-2 bg-primary-500 text-white rounded-lg font-medium text-sm"
-            >Connecté</span
-          >
           <button
             @click="logout"
             class="px-4 py-2 ml-2 border border-red-500 rounded-lg text-red-500 font-medium text-sm cursor-pointer transition-all duration-300 hover:bg-red-500 hover:text-white"
@@ -241,12 +228,14 @@
 <script>
 import { supabase } from "../supabase";
 import ThemeToggle from "./ThemeToggle.vue";
+import BrandLogo from "./BrandLogo.vue";
 import { useThemeStore } from "../stores/themeStore";
 
 export default {
   name: "AppHeader",
   components: {
     ThemeToggle,
+    BrandLogo,
   },
   setup() {
     const themeStore = useThemeStore();
@@ -257,21 +246,11 @@ export default {
       isConnected: false,
       isAdminMenuOpen: false,
       role: null,
-      userName: "",
     };
   },
   computed: {
     isAdmin() {
       return this.role === "ADMIN";
-    },
-    roleLabel() {
-      if (!this.role) return "";
-      return this.role === "ADMIN" ? "Administrateur" : "Utilisateur";
-    },
-    roleBadgeClass() {
-      return this.role === "ADMIN"
-        ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
-        : "bg-gray-100 text-gray-800 dark:bg-neutral-800 dark:text-gray-200";
     },
   },
 
@@ -285,7 +264,6 @@ export default {
         sessionStorage.removeItem("role");
         localStorage.removeItem("userProfile");
         this.role = null;
-        this.userName = "";
         this.$router.push("/");
       } catch (error) {
         console.error("Erreur lors de la déconnexion:", error);
@@ -311,16 +289,13 @@ export default {
       try {
         const { data, error } = await supabase
           .from("profile")
-          .select("role, username")
+          .select("role")
           .eq("user_id", userId)
           .single();
         if (error) throw error;
         if (data?.role) {
           this.role = data.role;
           sessionStorage.setItem("role", data.role);
-        }
-        if (data?.username) {
-          this.userName = data.username;
         }
       } catch (e) {
         console.warn("Impossible de charger le rôle:", e?.message || e);
@@ -331,7 +306,6 @@ export default {
         data: { session },
       } = await supabase.auth.getSession();
       this.isConnected = !!session?.user;
-      this.userName = session?.user?.user_metadata?.username || this.userName || "";
       this.role = this.loadRoleFromStorage();
       if (session?.user?.id && !this.role) {
         await this.loadRoleFromDb(session.user.id);
@@ -353,10 +327,8 @@ export default {
       this.isConnected = !!session?.user;
       if (!session?.user) {
         this.role = null;
-        this.userName = "";
         sessionStorage.removeItem("role");
       } else {
-        this.userName = session.user.user_metadata?.username || this.userName || "";
         const cachedRole = this.loadRoleFromStorage();
         this.role = cachedRole;
         if (!cachedRole) {

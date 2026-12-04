@@ -25,6 +25,15 @@ describe("politeFetch", () => {
     });
   });
 
+  it("par defaut, renvoie vers la page publique qui explique la collecte", async () => {
+    const fetchImpl = vi.fn(async () => new Response("ok"));
+    const get = createPoliteFetch({ fetchImpl, sleep: async () => {} });
+    await get(PAGE);
+    expect(fetchImpl.mock.calls.at(-1)[1].headers["User-Agent"]).toBe(
+      "PrixoliBot/1.0 (+https://meubly-front.vercel.app/a-propos-des-prix)"
+    );
+  });
+
   it("autorise tout quand robots.txt est absent (404)", async () => {
     const { get } = setup({ [PAGE]: [{ body: "ok" }] });
     expect(await get(PAGE)).toBe("ok");

@@ -19,7 +19,7 @@ jobs:
       - name: Codes HTTP par marchand
         run: |
           node --input-type=module -e '
-          const UA = "PrixoliBot/1.0 (+https://github.com/Sacha200/meubly)";
+          const UA = "PrixoliBot/1.0 (+https://meubly-front.vercel.app/a-propos-des-prix)";
           const urls = [
             "https://www.connox.fr/robots.txt", "https://www.connox.fr/products.json?limit=1",
             "https://www.fleux.com/robots.txt", "https://www.fleux.com/products.json?limit=1",

@@ -338,7 +338,7 @@ function isAllowed(rules, path) {
  * @returns {(url: string) =&gt; Promise&lt;string&gt;}
  */
 export function createPoliteFetch({
-  botUrl = "https://github.com/Sacha200/meubly",
+  botUrl = "https://meubly-front.vercel.app/a-propos-des-prix",
   delayMs = 2000,
   fetchImpl = fetch,
   sleep = defaultSleep,
@@ -486,6 +486,15 @@ describe("politeFetch", () =&gt; {
     expect(fetchImpl).toHaveBeenCalledWith(PAGE, {
       headers: { "User-Agent": "PrixoliBot/1.0 (+https://x.test)" },
     });
+  });
+
+  it("par defaut, renvoie vers la page publique qui explique la collecte", async () =&gt; {
+    const fetchImpl = vi.fn(async () =&gt; new Response("ok"));
+    const get = createPoliteFetch({ fetchImpl, sleep: async () =&gt; {} });
+    await get(PAGE);
+    expect(fetchImpl.mock.calls.at(-1)[1].headers["User-Agent"]).toBe(
+      "PrixoliBot/1.0 (+https://meubly-front.vercel.app/a-propos-des-prix)"
+    );
   });
 
   it("autorise tout quand robots.txt est absent (404)", async () =&gt; {

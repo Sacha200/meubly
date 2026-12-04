@@ -89,7 +89,7 @@ Cypress.Commands.add("checkNavElements", () => {
 // Commande pour vérifier le footer
 Cypress.Commands.add("checkFooter", () => {
   cy.get("footer").should("be.visible");
-  cy.get("footer").should("contain", "Meubly");
+  cy.get("footer").should("contain", "Prixoli");
 });
 
 // Commande pour vérifier la responsivité
