@@ -103,6 +103,7 @@ Tables (snake_case, `public`) : `profile`, `category` (hierarchique `parent_id`)
 - Depuis un conteneur, la stack CLI se joint via `host.docker.internal:54321` (pas `localhost`).
 - Liens magiques ou de recuperation generes depuis le tableau de bord Supabase : flux implicite (`#access_token`), refuses par le front PKCE. Utiliser « Mot de passe oublie ? ».
 - Modeles d'email (`bd/supabase/email-templates/`) : a recopier a la main dans le tableau de bord, rien ne les deploie.
+- En local, l'inscription exige le code a 6 chiffres comme en prod (`enable_confirmations = true`, modele `confirmation.html`) : le lire dans Mailpit (`http://localhost:54324`, conteneur `supabase_inbucket_meubly`, vide apres chaque redemarrage de la stack).
 - Tableau de bord Supabase : versions et bouton de mise a jour Postgres dans Settings > General > Service versions (pas Infrastructure).
 
 ## Skills utiles (installes dans `.claude/skills`)
