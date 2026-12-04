@@ -1,0 +1,84 @@
+<title>Tâche 13, collecte planifiée</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#workflow">Le workflow</a></li>
+      <li><a href="#cli">La commande</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 13 : la collecte planifiée</h1>
+      <p class="lede">Un workflow GitHub Actions lance la collecte des prix, un marchand par tâche. Il se lance à la main pour l'instant ; la planification nocturne s'activera à la bascule (tâche 14).</p>
+      <div class="meta">
+        <span class="chip ok">PR #45</span>
+        <span class="chip">chore/ingest-workflow</span>
+        <span class="chip">4 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Un marchand par tâche</b><span>Connox, Fleux et Nordic Nest tournent en parallèle ; l'échec de l'un n'arrête pas les autres. Jusqu'à 5 h 30 par marchand (Nordic Nest a pris 40 min en local pour HAY seul).</span></li>
+        <li><b>Pas de chevauchement</b><span>Une seule collecte à la fois par marchand : une collecte lancée pendant qu'une autre tourne attend son tour.</span></li>
+        <li><b>Lancement manuel</b><span>Champ <code>partner</code> (vide = tous) et case <code>dry_run</code> pour compter sans écrire.</span></li>
+        <li><b>Secrets</b><span><code>INGEST_SUPABASE_URL</code> et <code>INGEST_SUPABASE_SERVICE_ROLE_KEY</code>, posés par le propriétaire dans GitHub, jamais vus par Claude.</span></li>
+      </ul>
+    </section>
+
+    <section id="workflow">
+      <h2>Le workflow</h2>
+<pre><code class="language-yaml">{{code:.github/workflows/ingest.yml}}</code></pre>
+      <ul class="notes">
+        <li><b>matrix</b><span>Construite depuis l'entrée <code>partner</code> : GitHub ne laisse pas une condition de tâche lire la matrice, on filtre donc avant.</span></li>
+        <li><b>PARTNER</b><span>Le nom passe par une variable d'environnement, pas collé dans la commande : une saisie avec des caractères spéciaux ne peut pas devenir du shell.</span></li>
+        <li><b>schedule</b><span>En commentaire jusqu'à la bascule : 3 h UTC chaque nuit.</span></li>
+      </ul>
+    </section>
+
+    <section id="cli">
+      <h2>La commande</h2>
+      <p>Un seul changement dans <code>meubly-back/ingestion/cli.js</code> : la purge des clics sortants de plus de 13 mois tourne après chaque collecte. Elle ne tournait qu'avec <code>--all</code>, que le workflow n'utilise jamais.</p>
+<pre><code class="language-javascript">{{code:meubly-back/ingestion/cli.js}}</code></pre>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code> (back)<span class="chip ok">206 verts</span></div>
+        <div class="cmd"><code>npm run lint</code>, <code>format:check</code><span class="chip ok">OK</span></div>
+        <div class="cmd">Essai à blanc en prod<span class="chip">reporté à la tâche 14</span></div>
+      </div>
+      <p>L'essai à blanc prévu ne peut pas encore tourner : la base de prod n'a pas les migrations de la phase 3 (colonne <code>partner.adapter</code>). Il se fera à la bascule, juste après le <code>db push</code>.</p>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Supprimé :</b> la sonde jetable <code>ingest-probe.yml</code> de la tâche 0.</li>
+        <li><b>README :</b> la section IKEA est remplacée par le mode d'emploi de la collecte (local et prod).</li>
+        <li><b>Suite :</b> tâche 14, la bascule, avec plusieurs actions en prod à faire par le propriétaire.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

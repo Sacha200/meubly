@@ -1,0 +1,52 @@
+# Collecte des prix chez les marchands (phase 3) : une tache par marchand, ecrit en prod.
+# Secrets (poses par le proprietaire) : INGEST_SUPABASE_URL, INGEST_SUPABASE_SERVICE_ROLE_KEY.
+name: ingest
+
+on:
+  workflow_dispatch:
+    inputs:
+      partner:
+        description: "Marchand a collecter (vide = tous)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Compter sans rien ecrire en base"
+        type: boolean
+        default: false
+  # Active a la bascule (tache 14) : chaque nuit a 3 h UTC.
+  # schedule:
+  #   - cron: "0 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        # Un marchand si demande a la main, sinon tous. The Cool Republic s'ajoutera s'il autorise PrixoliBot.
+        partner: ${{ inputs.partner && fromJSON(format('["{0}"]', inputs.partner)) || fromJSON('["Connox", "Fleux", "Nordic Nest"]') }}
+    concurrency:
+      group: ingest-${{ matrix.partner }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: meubly-back
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: meubly-back/package-lock.json
+      - run: npm ci
+      - name: Collecte ${{ matrix.partner }}
+        run: npm run ingest -- --partner "$PARTNER" ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          PARTNER: ${{ matrix.partner }}
+          SUPABASE_URL: ${{ secrets.INGEST_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.INGEST_SUPABASE_SERVICE_ROLE_KEY }}
+          INGEST_ALLOW_REMOTE: "1"

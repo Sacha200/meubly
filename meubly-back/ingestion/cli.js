@@ -126,7 +126,8 @@ async function main() {
     repo,
     fetchText: createPoliteFetch(),
   });
-  if (values.all) await repo.purgeOldClicks(new Date());
+  // Apres chaque collecte, pas seulement --all : le workflow lance un marchand par tache.
+  await repo.purgeOldClicks(new Date());
   if (results.some((result) => result.status === "failed")) process.exitCode = 1;
 }
 

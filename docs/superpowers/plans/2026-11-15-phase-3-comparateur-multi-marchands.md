@@ -426,7 +426,8 @@ Branche `chore/ingest-workflow`.
 
 - [ ] **Step 1 :** Ecrire le workflow. Le proprietaire ajoute les deux secrets (il ne me les communique pas).
 - [ ] **Step 2 :** Verification sans ecriture : lancement manuel avec `--dry-run` ajoute temporairement a la commande, pour un marchand Shopify. Attendu : compteurs affiches, aucune ligne en base. Retirer `--dry-run`.
-- [ ] **Step 3 :** README. Commit, PR.
+- [x] **Step 3 :** README. Commit, PR.
+  - Note (2026-12-04) : workflow ecrit (PR #45). Ecarts : `purgeOldClicks` appele apres chaque collecte (le workflow lance un marchand par tache, `--all` n'y passe jamais) ; entree `dry_run` dans le workflow au lieu d'ajouter puis retirer `--dry-run` ; matrice construite depuis l'entree `partner` (un `if` de tache ne peut pas lire `matrix`). Steps 1 (secrets) et 2 (essai a blanc) en attente : la prod n'a pas encore les migrations des taches 1, 4b et 6 (colonne `partner.adapter`), l'essai se fera a la tache 14 apres le `db push`.
 
 ### Task 14: Bascule
 
