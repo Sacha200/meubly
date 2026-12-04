@@ -38,36 +38,6 @@ services:
     depends_on:
       - meubly-back
 
-  ingestion:
-    container_name: ingestion
-    profiles:
-      # Ne pas démarrer automatiquement avec le front/back.
-      # Lance-le explicitement avec: --profile ingestion
-      - ingestion
-    build:
-      context: ./bd/ingestion
-    restart: unless-stopped
-    volumes:
-      # Datasets locaux (CSV/JSON) pour ingestion
-      - ./data:/data:ro
-    environment:
-      # Supabase local (stack CLI)
-      SUPABASE_URL: http://host.docker.internal:54321
-      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
-      # Batch schedule
-      BATCH_CRON: ${BATCH_CRON:-0 3 * * *}
-      # Import competitors (CSV déjà en français)
-      COMPETITORS_CSV_PATH: /data/competitors_fr.csv
-      # IKEA adapter
-      IKEA_COUNTRY: ${IKEA_COUNTRY:-fr}
-      IKEA_LANGUAGE: ${IKEA_LANGUAGE:-fr}
-      IKEA_SEARCH_TERMS: ${IKEA_SEARCH_TERMS:-canapé,bureau,chaise}
-      IKEA_SEARCH_LIMIT: ${IKEA_SEARCH_LIMIT:-10}
-      IKEA_TOKEN: ${IKEA_TOKEN:-}
-      IKEA_DEBUG: ${IKEA_DEBUG:-false}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
   # ===========================================================================
   # SONARQUBE - Analyse qualité de code
   # Démarrage: docker compose --profile sonar up -d

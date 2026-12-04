@@ -49,6 +49,7 @@ export const favoritesRepository = {
         added_at,
         furniture:furniture (
           furniture_id,
+          product_id,
           title,
           cached_min_price,
           cover_url,

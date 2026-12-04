@@ -260,6 +260,7 @@
 import { mapStores } from "pinia";
 import { useFurnitureStore } from "@/stores/furnitureStore";
 import { useCategoryStore } from "@/stores/categoryStore";
+import { productLink } from "@/api/productsApi";
 
 let debounceTimer = null;
 
@@ -337,7 +338,7 @@ export default {
 
     selectSuggestion(item) {
       this.closeAll();
-      this.$router.push({ name: "ProductDetail", params: { id: item.furniture_id } });
+      this.$router.push(productLink(item));
     },
 
     toggleCategoryDropdown() {
@@ -360,11 +361,8 @@ export default {
       this.furnitureStore.page = 1;
       const query = {};
       if (this.furnitureStore.q) query.q = this.furnitureStore.q;
-      if (this.selectedCategory) {
-        query.categoryId = this.selectedCategory.category_id;
-        query.categoryLabel = this.selectedCategory.label;
-      }
-      this.$router.push({ name: "ResultatRecherche", query });
+      if (this.selectedCategory) query.category = this.selectedCategory.category_id;
+      this.$router.push({ name: "Products", query });
     },
 
     handleOutsideClick(e) {

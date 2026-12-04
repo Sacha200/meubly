@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import API_BASE from "../../src/api/apiBase";
-import { listProducts, getProduct, getPriceHistory, outUrl } from "../../src/api/productsApi";
+import {
+  listProducts,
+  getProduct,
+  getPriceHistory,
+  outUrl,
+  productLink,
+} from "../../src/api/productsApi";
 
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 
@@ -34,5 +40,13 @@ describe("productsApi", () => {
 
   it("outUrl rend l'adresse absolue du clic sortant", () => {
     expect(outUrl("o1")).toBe(`${API_BASE}/out/o1`);
+  });
+
+  it("productLink mene a la fiche produit sur la variante du meuble", () => {
+    expect(productLink({ product_id: "p1", furniture_id: "f1" })).toEqual({
+      name: "Product",
+      params: { productId: "p1" },
+      query: { variante: "f1" },
+    });
   });
 });
