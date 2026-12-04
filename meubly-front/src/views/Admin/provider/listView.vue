@@ -6,7 +6,7 @@
       >
         <div>
           <h1 class="text-2xl font-bold text-gray-900">Partenaires</h1>
-          <p class="mt-1 text-sm text-gray-500">Enseignes et marchands référencés sur Meubly.</p>
+          <p class="mt-1 text-sm text-gray-500">Enseignes et marchands référencés sur Prixoli.</p>
         </div>
         <router-link
           to="/admin/providers/create"

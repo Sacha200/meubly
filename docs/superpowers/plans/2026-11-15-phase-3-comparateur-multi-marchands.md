@@ -401,9 +401,10 @@ Branche `feat/prixoli-brand`.
 
 Texte de la page (4 paragraphes courts) : d'ou viennent les prix (releves automatiques sur les sites des marchands, identifies comme PrixoliBot) ; frequence (chaque jour, date de verification affichee sur chaque offre, offre masquee au-dela de 3 jours) ; classement (par prix, aucune mise en avant payante, aucun lien affilie a ce jour) ; contact marchand pour correction ou retrait (adresse fournie par le proprietaire au moment de la tache).
 
-- [ ] **Step 1 : tests en echec :** l'entete et le pied de page affichent "Prixoli" et plus "Meubly" ; `document.title` contient "Prixoli" ; la page "A propos" contient les quatre titres.
-- [ ] **Step 2 :** echec. **Step 3 :** implementer ; `grep -rn "Meubly" meubly-front/src meubly-front/index.html` ne doit plus rien rendre hors commentaires techniques (`apiBase.js`, cle de `themeStore.js` : inchanges, ce ne sont pas des textes affiches).
-- [ ] **Step 4 :** Mettre `INGEST_BOT_URL` par defaut a l'URL de prod de `/a-propos-des-prix` (demander l'URL Vercel au proprietaire) dans `politeFetch.js` et son test. Suites vertes, build. Commit, PR.
+- [x] **Step 1 : tests en echec :** l'entete et le pied de page affichent "Prixoli" et plus "Meubly" ; `document.title` contient "Prixoli" ; la page "A propos" contient les quatre titres.
+- [x] **Step 2 :** echec. **Step 3 :** implementer ; `grep -rn "Meubly" meubly-front/src meubly-front/index.html` ne doit plus rien rendre hors commentaires techniques (`apiBase.js`, cle de `themeStore.js` : inchanges, ce ne sont pas des textes affiches).
+- [x] **Step 4 :** Mettre `INGEST_BOT_URL` par defaut a l'URL de prod de `/a-propos-des-prix` (demander l'URL Vercel au proprietaire) dans `politeFetch.js` et son test. Suites vertes, build. Commit, PR.
+  - Note (2026-12-04) : token `ink` non cree, le logo utilise les classes existantes (`primary-500`, `dark:`). Pas d'adresse de contact (choix du proprietaire) : la page indique de bloquer `PrixoliBot` dans `robots.txt` et annonce une adresse a venir (lot domaine et emails). Ajouts demandes en cours de tache : en-tete connecte reduit a "Se deconnecter" (espace compte en phase 4), bouton du theme rendu discret. URL du robot : `https://meubly-front.vercel.app/a-propos-des-prix`.
 
 ### Task 13: Collecte planifiee
 

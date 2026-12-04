@@ -110,6 +110,7 @@ Objectif : un comparateur rapide, accessible et distinctif.
 - Alternatives "style proche, moins cher" sur la fiche : marques propres (Sklum, Miliboo, Kave Home, sweeek) qui ne vendent que leurs produits, donc sans comparaison a reference identique. Libelle "style proche", jamais "copie". Rapprochement par categorie, matiere, couleur, voire image.
 - Occasion : offres `condition` d'occasion a cote du neuf (sources design de seconde main type Selency, Pamono ; acces a verifier).
 - Alerte de baisse de prix.
+- Espace compte : acces depuis l'en-tete (qui n'affiche plus nom ni role depuis la phase 3), edition du profil et parametres du compte. Point de depart : `SettingsView.vue` existe mais n'est relie a aucune route.
 - Autre fonctionnalite differenciante a choisir ("ce meuble rentre-t-il chez moi" via dimensions, scene IA).
 
 ## Phase 5 - Montees de version majeures

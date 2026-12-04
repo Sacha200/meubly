@@ -1,0 +1,113 @@
+<title>Tâche 12, marque Prixoli</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#fichiers">Fichiers</a></li>
+      <li><a href="#page">La page sur les prix</a></li>
+      <li><a href="#entete">L'en-tête</a></li>
+      <li><a href="#tests">Les tests</a></li>
+      <li><a href="#verifs">Vérifications</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 12 : la marque Prixoli</h1>
+      <p class="lede">Le site s'appelle désormais Prixoli à l'écran : logo, titre d'onglet, icône, pied de page. Une page <code>/a-propos-des-prix</code> explique d'où viennent les prix, et le robot de collecte pointe vers elle.</p>
+      <div class="meta">
+        <span class="chip ok">PR #43</span>
+        <span class="chip">feat/prixoli-brand</span>
+        <span class="chip">4 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Marque</b><span>Logo SVG (étiquette de prix sur carré doré) suivi de « Prix<span style="color:#b88e2f">oli</span> », dans l'en-tête et le pied de page. Onglet « Prixoli, comparateur de prix de meubles design », icône <code>favicon.svg</code>, page en <code>lang="fr"</code>.</span></li>
+        <li><b>Transparence</b><span>Quatre courts paragraphes : origine des prix, fréquence, classement, marchands. Liée depuis le pied de page et depuis la liste des offres de la fiche.</span></li>
+        <li><b>Robot</b><span>Il s'annonce <code>PrixoliBot/1.0 (+https://meubly-front.vercel.app/a-propos-des-prix)</code> : un marchand qui voit passer le robot trouve qui nous sommes.</span></li>
+        <li><b>Ajouts du propriétaire</b><span>En-tête connecté réduit à « Se déconnecter » (ni nom, ni rôle, ni « Connecté ») ; bouton du thème rendu discret.</span></li>
+      </ul>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fichier</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>meubly-front/src/components/BrandLogo.vue</code></td><td>Le logo, avec une version compacte accessible</td></tr>
+            <tr><td><code>meubly-front/src/views/AboutPricesView.vue</code></td><td>La page sur les prix</td></tr>
+            <tr><td><code>AppHeader.vue</code>, <code>AppFooter.vue</code>, <code>ThemeToggle.vue</code></td><td>Logo, lien du pied de page, en-tête allégé, bouton discret</td></tr>
+            <tr><td><code>index.html</code>, <code>public/favicon.svg</code>, <code>src/router/index.js</code></td><td>Titre, icône, route</td></tr>
+            <tr><td><code>meubly-back/ingestion/politeFetch.js</code>, <code>.github/workflows/ingest-probe.yml</code></td><td>Adresse annoncée par le robot</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="page">
+      <h2>La page sur les prix</h2>
+      {{capture:t12-apropos-1280|La page « À propos de nos prix » à 1280 px, en thème sombre}}
+      {{capture:t12-apropos-375|La même page à 375 px}}
+<pre><code class="language-html">{{code:meubly-front/src/views/AboutPricesView.vue}}</code></pre>
+      <ul class="notes">
+        <li><b>Marchands</b><span>Pas encore d'adresse de contact (choix du propriétaire) : la page explique comment bloquer <code>PrixoliBot</code> dans <code>robots.txt</code>, ce que le robot respecte déjà, et annonce une adresse à venir.</span></li>
+      </ul>
+    </section>
+
+    <section id="entete">
+      <h2>L'en-tête</h2>
+      {{capture:t12-entete-1280|L'en-tête : logo Prixoli, bouton du thème réduit à une petite icône grise}}
+<pre><code class="language-html">{{code:meubly-front/src/components/ThemeToggle.vue}}</code></pre>
+      <ul class="notes">
+        <li><b>Thème</b><span>De 206 à 39 lignes : plus de halo, de particules ni d'animation. Le bouton gagne un nom accessible et un contour au focus clavier.</span></li>
+        <li><b>Connecté</b><span>Seul « Se déconnecter » reste (et le menu Administration pour un admin). Un vrai espace compte est prévu en phase 4.</span></li>
+      </ul>
+    </section>
+
+    <section id="tests">
+      <h2>Les tests</h2>
+<pre><code class="language-javascript">{{code:meubly-front/tests/unit/brand.test.js}}</code></pre>
+<pre><code class="language-javascript">{{code:meubly-front/tests/unit/appHeader.test.js}}</code></pre>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications</h2>
+      <div>
+        <div class="cmd"><code>npm run test:run</code> (front)<span class="chip ok">103 verts</span></div>
+        <div class="cmd"><code>npm run test:run</code> (back)<span class="chip ok">206 verts</span></div>
+        <div class="cmd"><code>npm run lint</code>, <code>format:check</code>, <code>build</code><span class="chip ok">OK</span></div>
+        <div class="cmd"><code>grep -rn "Meubly" meubly-front/src meubly-front/index.html</code><span class="chip ok">aucun texte affiché</span></div>
+        <div class="cmd">Chrome à 1280 et 375 px<span class="chip ok">OK</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Reste « Meubly » :</b> le nom du dépôt, l'adresse Vercel et les emails d'authentification. Ils changeront avec le lot « domaine et emails ».</li>
+        <li><b>Hors tâche :</b> l'en-tête déborde toujours à 375 px (phase 4).</li>
+        <li><b>Suite :</b> tâche 13, la collecte planifiée.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

@@ -76,7 +76,7 @@ function isAllowed(rules, path) {
  * @returns {(url: string) => Promise<string>}
  */
 export function createPoliteFetch({
-  botUrl = "https://github.com/Sacha200/meubly",
+  botUrl = "https://meubly-front.vercel.app/a-propos-des-prix",
   delayMs = 2000,
   fetchImpl = fetch,
   sleep = defaultSleep,

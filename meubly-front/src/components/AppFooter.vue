@@ -6,7 +6,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
         <!-- Logo et description -->
         <div class="space-y-4">
-          <div class="text-2xl font-bold text-primary-500 dark:text-primary-400">Meubly</div>
+          <div class="text-2xl"><BrandLogo /></div>
           <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">
             Votre plateforme de comparaison de meubles pour trouver les meilleures offres et faire
             des choix éclairés.
@@ -54,6 +54,11 @@
           <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Support</h3>
           <ul class="space-y-2">
             <li><a href="#" class="footer-link">Centre d'aide</a></li>
+            <li>
+              <router-link to="/a-propos-des-prix" class="footer-link"
+                >À propos de nos prix</router-link
+              >
+            </li>
             <li><a href="#" class="footer-link">Contact</a></li>
             <li><a href="#" class="footer-link">FAQ</a></li>
             <li><a href="#" class="footer-link">Suggérer une amélioration</a></li>
@@ -78,7 +83,7 @@
       <div class="border-t border-gray-200 dark:border-gray-700 pt-8">
         <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
           <div class="text-sm text-gray-500 dark:text-gray-400">
-            © {{ new Date().getFullYear() }} Meubly. Tous droits réservés.
+            © {{ new Date().getFullYear() }} Prixoli. Tous droits réservés.
           </div>
         </div>
       </div>
@@ -87,7 +92,10 @@
 </template>
 
 <script>
+import BrandLogo from "./BrandLogo.vue";
+
 export default {
+  components: { BrandLogo },
   name: "AppFooter",
 };
 </script>
