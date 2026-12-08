@@ -64,6 +64,38 @@ describe("adaptateur shopify", () => {
     expect(items).toHaveLength(5);
   });
 
+  it("limite les lectures .js des nouveaux produits", async () => {
+    const ctx = makeCtx({ config: { maxDetailsPerRun: 1 } });
+    const items = await collect(ctx, ["hay"]);
+    expect(jsCalls(ctx)).toEqual([HAY_JS]);
+    expect(items.map(({ pageId }) => pageId)).toEqual(["15899599700312", "15899599700312"]);
+  });
+
+  it("rafraichit une page inchangee apres avoir atteint la limite", async () => {
+    const { products } = JSON.parse(fixture("products-page1.json"));
+    const apex = products.find(({ handle }) => handle === "lampe-de-table-apex");
+    const ctx = makeCtx({
+      config: { maxDetailsPerRun: 1 },
+      override: {
+        [`${BASE}/products.json?limit=250&page=1`]: {
+          products: products.filter((product) => product !== apex),
+        },
+        [`${BASE}/products.json?limit=250&page=2`]: { products: [apex] },
+        [`${BASE}/products.json?limit=250&page=3`]: { products: [] },
+      },
+      knownPages: new Map([
+        [
+          String(apex.id),
+          { updatedAt: apex.updated_at, gtins: { 47561977528654: "5710441326304" } },
+        ],
+      ]),
+    });
+    const items = await collect(ctx, ["hay"]);
+    expect(jsCalls(ctx)).toEqual([HAY_JS]);
+    expect(item(items, "47561977528654")).toMatchObject({ gtin: "5710441326304", price: 125 });
+    expect(ctx.fetchText).toHaveBeenLastCalledWith(`${BASE}/products.json?limit=250&page=3`);
+  });
+
   it("produit Connox : titre sans marque, prix en euros, EAN du barcode", async () => {
     const sable = item(await collect(makeCtx(), ["hay"]), "57814168338776");
     expect(sable).toMatchObject({
