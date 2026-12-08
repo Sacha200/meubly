@@ -118,7 +118,10 @@ export const shopify = {
     return brands;
   },
 
+  /** maxDetailsPerRun limite les lectures .js lentes sans interrompre le rafraichissement des offres. */
   async *listItems(ctx, brands) {
+    const maxDetails = ctx.config.maxDetailsPerRun ?? Infinity;
+    let detailsFetched = 0;
     for await (const products of catalogPages(ctx)) {
       for (const summary of products) {
         if (!brands.has(normText(summary.vendor ?? ""))) continue;
@@ -128,6 +131,8 @@ export const shopify = {
           yield* toItems(ctx.config, fromSummary(summary), known.gtins);
           continue;
         }
+        if (detailsFetched >= maxDetails) continue;
+        detailsFetched++;
         const url = `${ctx.config.baseUrl}/products/${summary.handle}.js`;
         yield* toItems(
           ctx.config,
