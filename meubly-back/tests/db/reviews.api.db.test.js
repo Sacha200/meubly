@@ -16,15 +16,27 @@ describe("parcours avis via l'API (base locale)", () => {
     // pour ces ids, presents en local comme en prod.
     const { data, error } = await adminClient()
       .from("furniture")
+      .insert({
+        furniture_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
+        product_id: "e0000000-0000-4000-8000-000000000001",
+        title: "Meuble de test pour les avis",
+      })
       .select("furniture_id")
-      .eq("furniture_id", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2")
       .single();
     if (error) throw error;
     furnitureId = data.furniture_id;
   });
 
   afterAll(async () => {
-    await deleteTestUser(user?.id);
+    await deleteTestUser(user?.id).finally(async () => {
+      if (furnitureId) {
+        const { error } = await adminClient()
+          .from("furniture")
+          .delete()
+          .eq("furniture_id", furnitureId);
+        if (error) throw error;
+      }
+    });
   });
 
   it("publie, modifie, liste puis supprime son avis", async () => {
