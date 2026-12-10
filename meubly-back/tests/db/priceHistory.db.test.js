@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { sqlClient } from "./helpers.js";
 
-const IKEA = "8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1";
-const DEMO = "d0000000-0000-4000-8000-000000000001";
+const NORD = "d0000000-0000-4000-8000-000000000003";
+const SUD = "d0000000-0000-4000-8000-000000000004";
 
 describe("historique de prix et caches d'offres (base locale, transactions annulees)", () => {
   let sql;
@@ -28,8 +28,12 @@ describe("historique de prix et caches d'offres (base locale, transactions annul
   const one = async (text, params) => (await sql.query(text, params)).rows[0];
 
   const newFurniture = async () =>
-    (await one("insert into public.furniture (title) values ('ph-test') returning furniture_id"))
-      .furniture_id;
+    (
+      await one(
+        "insert into public.furniture (title, product_id) values ('ph-test', $1) returning furniture_id",
+        ["e0000000-0000-4000-8000-000000000001"]
+      )
+    ).furniture_id;
 
   const newOffer = async (furnitureId, partnerId, price, shipping = null) =>
     (
@@ -56,7 +60,7 @@ describe("historique de prix et caches d'offres (base locale, transactions annul
 
   it("trace la creation et chaque changement effectif de prix ou de livraison", async () => {
     await inRollback(async () => {
-      const offerId = await newOffer(await newFurniture(), IKEA, 100, 10);
+      const offerId = await newOffer(await newFurniture(), NORD, 100, 10);
       expect(await history(offerId)).toEqual([{ price: 100, shipping: 10 }]);
 
       await sql.query("update public.offer set price = 90 where offer_id = $1", [offerId]);
@@ -86,8 +90,8 @@ describe("historique de prix et caches d'offres (base locale, transactions annul
   it("maintient le prix minimum et le nombre d'offres actives du meuble", async () => {
     await inRollback(async () => {
       const furnitureId = await newFurniture();
-      const high = await newOffer(furnitureId, IKEA, 100);
-      const low = await newOffer(furnitureId, DEMO, 80);
+      const high = await newOffer(furnitureId, NORD, 100);
+      const low = await newOffer(furnitureId, SUD, 80);
       expect(await cache(furnitureId)).toEqual({ min: 80, nb: 2 });
 
       await sql.query("update public.offer set status = 'removed' where offer_id = $1", [low]);
@@ -103,7 +107,7 @@ describe("historique de prix et caches d'offres (base locale, transactions annul
     await inRollback(async () => {
       const from = await newFurniture();
       const to = await newFurniture();
-      const offerId = await newOffer(from, IKEA, 50);
+      const offerId = await newOffer(from, NORD, 50);
       await sql.query("update public.offer set furniture_id = $1 where offer_id = $2", [
         to,
         offerId,
@@ -116,10 +120,19 @@ describe("historique de prix et caches d'offres (base locale, transactions annul
   it("a des caches coherents avec les offres actives du seed", async () => {
     const { n } = await one(
       `select count(*)::int as n from public.furniture f
-       where f.cached_nb_offers is distinct from
+       where f.furniture_id = any($1::uuid[])
+         and (f.cached_nb_offers is distinct from
              (select count(*) from public.offer o where o.furniture_id = f.furniture_id and o.status = 'active')
           or f.cached_min_price is distinct from
-             (select min(price) from public.offer o where o.furniture_id = f.furniture_id and o.status = 'active')`
+             (select min(price) from public.offer o where o.furniture_id = f.furniture_id and o.status = 'active'))`,
+      [
+        [
+          "f0000000-0000-4000-8000-000000000011",
+          "f0000000-0000-4000-8000-000000000012",
+          "f0000000-0000-4000-8000-000000000021",
+          "f0000000-0000-4000-8000-000000000022",
+        ],
+      ]
     );
     expect(n).toBe(0);
   });

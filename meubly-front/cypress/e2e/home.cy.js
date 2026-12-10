@@ -7,24 +7,21 @@ describe("Page d'accueil", () => {
     cy.get("header").should("be.visible");
     cy.get("nav").should("be.visible");
   });
-  // test de la barre de recherche
-  it("should display the search bar", () => {
-    cy.get('[data-testid="search-bar"]').should("be.visible");
-    cy.get('input[placeholder*="Rechercher"]').should("be.visible");
+  // Parcours complet apres la bascule : accueil -> recherche -> fiche -> lien marchand.
+  it("recherche depuis l'accueil puis ouvre une fiche produit", () => {
+    cy.get('[data-testid="search-bar"] input').first().type("Chaise Demo{enter}");
+    cy.location("pathname").should("eq", "/produits");
+    cy.location("search").should("include", "q=Chaise");
+    cy.get('a[href^="/produit/"]').first().click();
+    cy.location("pathname").should("match", /^\/produit\//);
+    cy.contains("a", "Voir l’offre").should("have.attr", "href").and("include", "/api/v1/out/");
   });
-  // test de la recherche
-  it("should perform a search", () => {
-    const searchTerm = "chaise";
-
-    cy.get('input[placeholder*="Rechercher"]').type(searchTerm);
-    cy.get('button[type="submit"]').click();
-
-    // Vérifier que l'utilisateur est redirigé vers la page de résultats
-    cy.url().should("include", "/resultat-recherche");
-  });
-  // test de la section produits
-  it("should display products section", () => {
-    cy.get('[data-testid="products-section"]').should("be.visible");
+  it("redirige les anciennes adresses du catalogue vers /produits", () => {
+    cy.visit("/resultat-recherche?q=lampe");
+    cy.location("pathname").should("eq", "/produits");
+    cy.location("search").should("include", "q=lampe");
+    cy.visit("/product-detail/123");
+    cy.location("pathname").should("eq", "/produits");
   });
   // test du footer
   it("should display footer", () => {
