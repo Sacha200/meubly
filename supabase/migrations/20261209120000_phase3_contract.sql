@@ -13,12 +13,17 @@ WHERE product_id IS NULL;
 DELETE FROM public.ingestion_run WHERE partner_id = '8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1';
 DELETE FROM public.partner WHERE partner_id = '8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1';
 
--- Garder les racines, les categories utilisees et leurs ancetres.
+-- Garder les 11 racines du catalogue (migration product_variants, section 6), les categories
+-- utilisees et leurs ancetres. Les categories IKEA sont aussi des racines : un simple
+-- "parent_id IS NULL" les garderait vides.
 -- La FK parent_id (NO ACTION) est verifiee apres le DELETE complet.
 WITH RECURSIVE categories_a_garder AS (
   SELECT c.category_id, c.parent_id
   FROM public.category c
-  WHERE c.parent_id IS NULL
+  WHERE (c.parent_id IS NULL AND c.label IN (
+       'Salon', 'Chambre', 'Bureau', 'Cuisine et salle a manger', 'Salle de bain',
+       'Jardin et exterieur', 'Luminaires', 'Decoration', 'Rangement', 'Enfant', 'Autres'
+     ))
      OR EXISTS (
        SELECT 1 FROM public.furniture_category fc WHERE fc.category_id = c.category_id
      )
