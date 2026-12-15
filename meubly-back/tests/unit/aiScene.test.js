@@ -22,7 +22,7 @@ vi.mock("../../repositories/furnitureRepository.js", () => ({
   furnitureRepository: { findSummary: vi.fn() },
 }));
 
-const { fetchAllowedImage } = await import("../../utils/imageFetch.js");
+const { fetchAllowedImage, getAllowedImageHosts } = await import("../../utils/imageFetch.js");
 
 // App et mocks de repositories re-importes a chaque test : le limiteur IA (5 appels / heure /
 // utilisateur) garde ses compteurs en memoire du module.
@@ -31,7 +31,7 @@ let userRepository;
 let furnitureRepository;
 
 const FURNITURE = "3f2b6c1e-0000-4000-8000-000000000001";
-const COVER = "https://www.ikea.com/fr/fr/images/products/chaise.jpg";
+const COVER = "https://cdn.shopify.com/s/files/1/0000/files/chaise.jpg";
 const GENERATED = "https://replicate.delivery/pbxt/abc/out.png";
 let jpeg;
 
@@ -190,7 +190,22 @@ describe("fetchAllowedImage", () => {
       Object.assign(new Error("maxContentLength size of 10 exceeded"), { code: "ERR_BAD_RESPONSE" })
     );
     await expect(
-      fetchAllowedImage(COVER, { allowedHosts: ["www.ikea.com"], maxBytes: 10 })
+      fetchAllowedImage(COVER, { allowedHosts: ["cdn.shopify.com"], maxBytes: 10 })
     ).rejects.toMatchObject({ statusCode: 502 });
+  });
+});
+
+describe("getAllowedImageHosts", () => {
+  it("autorise par defaut les CDN d'images des marchands collectes, plus IKEA", () => {
+    vi.stubEnv("AI_IMAGE_HOSTS", "");
+    try {
+      const hosts = getAllowedImageHosts();
+      expect(hosts).toEqual(
+        expect.arrayContaining(["cdn.shopify.com", "prod.nordicnest.dev", "prod.kitchentime.dev"])
+      );
+      expect(hosts).not.toContain("www.ikea.com");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

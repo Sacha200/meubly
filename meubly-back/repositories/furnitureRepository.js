@@ -42,10 +42,14 @@ export const furnitureRepository = {
 
   async search({ q, categoryId, minPrice, maxPrice, sort, from, to }) {
     let selectClause =
-      "furniture_id, title, description, cover_url, cached_min_price, cached_nb_offers, size_width, size_height, size_depth, created_at, ai_description, ai_tags, ai_style, ai_material, ai_category_suggestion, ai_scene_prompt, ai_enriched_at";
+      "furniture_id, product_id, title, description, cover_url, cached_min_price, cached_nb_offers, size_width, size_height, size_depth, created_at, ai_description, ai_tags, ai_style, ai_material, ai_category_suggestion, ai_scene_prompt, ai_enriched_at";
     if (categoryId) selectClause += ", furniture_category!inner(category_id)";
 
-    let queryFurniture = supabase.from("furniture").select(selectClause, { count: "exact" });
+    // Un meuble sans produit (ancien catalogue IKEA) n'a pas de fiche a ouvrir.
+    let queryFurniture = supabase
+      .from("furniture")
+      .select(selectClause, { count: "exact" })
+      .not("product_id", "is", null);
 
     if (q) queryFurniture = queryFurniture.ilike("title", `%${q}%`);
     if (categoryId)

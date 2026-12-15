@@ -51,8 +51,12 @@ describe("schema (base locale)", () => {
       }
     }
     const insertFurniture = (fields) => {
-      const columns = ["title", ...Object.keys(fields)];
-      const values = ["schema-test", ...Object.values(fields)];
+      const columns = ["title", "product_id", ...Object.keys(fields)];
+      const values = [
+        "schema-test",
+        "e0000000-0000-4000-8000-000000000001",
+        ...Object.values(fields),
+      ];
       const placeholders = values.map((_, i) => `$${i + 1}`).join(", ");
       return [
         `insert into public.furniture (${columns.join(", ")}) values (${placeholders})`,
@@ -264,8 +268,9 @@ describe("schema (base locale)", () => {
     const { data, error } = await adminClient()
       .from("furniture")
       .select("furniture_id")
-      .ilike("title", "%kivik%");
+      .eq("furniture_id", "f0000000-0000-4000-8000-000000000011")
+      .ilike("title", "%CHENE%");
     expect(error).toBeNull();
-    expect(data.length).toBeGreaterThanOrEqual(1);
+    expect(data).toEqual([{ furniture_id: "f0000000-0000-4000-8000-000000000011" }]);
   });
 });

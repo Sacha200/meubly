@@ -33,3 +33,10 @@ export const getPriceHistory = (furnitureId) =>
 
 /** Adresse du clic sortant : le back compte le clic puis redirige vers le marchand. */
 export const outUrl = (offerId) => `${API_BASE}/out/${offerId}`;
+
+/** Lien de route vers la fiche produit, ouverte sur la variante `furniture_id` du meuble. */
+export const productLink = ({ product_id, furniture_id }) => ({
+  name: "Product",
+  params: { productId: product_id },
+  query: { variante: furniture_id },
+});

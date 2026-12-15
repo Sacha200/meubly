@@ -93,7 +93,7 @@ Retirer le role : remettre `USER` de la meme maniere.
 
 ## Autres protections
 
-- **SSRF :** la generation IA recoit un `furnitureId`, et non une URL. L'image est lue en base, puis telechargee uniquement depuis une liste blanche (`AI_IMAGE_HOSTS`, par defaut `www.ikea.com`, `images.unsplash.com` et l'hote Supabase). Elle exige `https`, refuse les redirections, limite la taille a 10 Mo et impose un type `image/*`.
+- **SSRF :** la generation IA recoit un `furnitureId`, et non une URL. L'image est lue en base, puis telechargee uniquement depuis une liste blanche (`AI_IMAGE_HOSTS`, par defaut les CDN des marchands `cdn.shopify.com`, `prod.nordicnest.dev`, `prod.kitchentime.dev`, puis `images.unsplash.com` et l'hote Supabase). Elle exige `https`, refuse les redirections, limite la taille a 10 Mo et impose un type `image/*`.
 - **Erreurs :** une erreur 5xx renvoie un message generique ; aucun message Supabase ni `stack` (hors developpement) n'est renvoye.
 - **Mots de passe :** geres uniquement par Supabase Auth. Aucun hash n'est stocke par l'application. Regles Auth en prod : 10 caracteres minimum, minuscule, majuscule et chiffre. La protection contre les mots de passe compromis (HaveIBeenPwned) exige le plan Pro : avertissement des advisors accepte.
 - **Reinitialisation :** `resetPasswordForEmail` (message neutre, que le compte existe ou non), lien PKCE valable 1 h, `updateUser` puis deconnexion globale. Les liens generes depuis le tableau de bord Supabase utilisent le flux implicite (`#access_token`) et sont refuses par le front : passer par « Mot de passe oublie ? ».

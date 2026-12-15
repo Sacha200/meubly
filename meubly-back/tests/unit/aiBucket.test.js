@@ -7,7 +7,7 @@ vi.mock("../../repositories/furnitureRepository.js", () => ({
   furnitureRepository: {
     findSummary: vi.fn().mockResolvedValue({
       furniture_id: "3f2b6c1e-0000-4000-8000-000000000001",
-      cover_url: "https://www.ikea.com/x.jpg",
+      cover_url: "https://cdn.shopify.com/x.jpg",
     }),
   },
 }));

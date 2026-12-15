@@ -227,10 +227,7 @@ export default {
     },
 
     navigateToCategory(cat) {
-      this.$router.push({
-        name: "ResultatRecherche",
-        query: { categoryId: cat.category_id, categoryLabel: cat.label },
-      });
+      this.$router.push({ name: "Products", query: { category: cat.category_id } });
     },
 
     scrollLeft() {

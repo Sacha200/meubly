@@ -25,7 +25,13 @@ export function getAllowedImageHosts() {
       .map((host) => host.trim().toLowerCase())
       .filter(Boolean);
   }
-  const hosts = ["www.ikea.com", "images.unsplash.com"];
+  // CDN d'images des marchands collectes (Shopify : Connox, Fleux ; Nordic Nest et sa marque soeur).
+  const hosts = [
+    "cdn.shopify.com",
+    "prod.nordicnest.dev",
+    "prod.kitchentime.dev",
+    "images.unsplash.com",
+  ];
   try {
     hosts.push(new URL(process.env.SUPABASE_URL).hostname);
   } catch {

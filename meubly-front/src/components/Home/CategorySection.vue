@@ -3,10 +3,7 @@
     <!-- En-tête de section -->
     <div class="flex items-center justify-between mb-4">
       <router-link
-        :to="{
-          name: 'ResultatRecherche',
-          query: { categoryId: category.category_id, categoryLabel: category.label },
-        }"
+        :to="{ name: 'Products', query: { category: category.category_id } }"
         class="group flex items-center gap-2 hover:text-primary-500 transition-colors duration-200"
       >
         <h2

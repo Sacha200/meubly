@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { adminClient } from "./helpers.js";
 
-const IKEA = "8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1";
+const NORD = "d0000000-0000-4000-8000-000000000003";
 
 describe("offre (base locale)", () => {
   const admin = adminClient();
@@ -13,8 +13,8 @@ describe("offre (base locale)", () => {
       .from("offer")
       .insert({
         furniture_id: furnitureId,
-        partner_id: IKEA,
-        url_website: "https://www.ikea.com/offer-test",
+        partner_id: NORD,
+        url_website: "https://design-nord.example/offer-test",
         price: 100,
         ...fields,
       })
@@ -27,7 +27,7 @@ describe("offre (base locale)", () => {
   beforeAll(async () => {
     const { data, error } = await admin
       .from("furniture")
-      .insert({ title: "offer-test" })
+      .insert({ title: "offer-test", product_id: "e0000000-0000-4000-8000-000000000001" })
       .select("furniture_id")
       .single();
     if (error) throw error;
@@ -36,7 +36,9 @@ describe("offre (base locale)", () => {
 
   afterAll(async () => {
     // Les offres partent par cascade
-    await admin.from("furniture").delete().eq("furniture_id", furnitureId);
+    if (!furnitureId) return;
+    const { error } = await admin.from("furniture").delete().eq("furniture_id", furnitureId);
+    if (error) throw error;
   });
 
   it("calcule total_price = price + shipping_cost, NULL si livraison inconnue", async () => {

@@ -74,6 +74,7 @@
 
 <script>
 import { addFavorite, removeFavorite } from "../../api/favoritesApi";
+import { productLink } from "../../api/productsApi";
 
 export default {
   props: {
@@ -89,7 +90,8 @@ export default {
   },
   methods: {
     goToProductDetail() {
-      this.$router.push({ name: "ProductDetail", params: { id: this.product.furniture_id } });
+      // Un favori ancien garde en localStorage peut ne pas avoir de product_id.
+      this.$router.push(this.product.product_id ? productLink(this.product) : { name: "Products" });
     },
     async toggleFavorite() {
       // Optimistic UI update (Local Storage + Visual)

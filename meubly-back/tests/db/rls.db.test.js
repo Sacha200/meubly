@@ -1,5 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { adminClient, anonClient, createTestUser, deleteTestUser } from "./helpers.js";
+
+const NORD = "d0000000-0000-4000-8000-000000000003";
+const CHAISE = "e0000000-0000-4000-8000-000000000001";
 
 /** Une ecriture refusee par RLS ou par les droits : erreur, ou 0 ligne touchee. */
 function denied({ data, error }) {
@@ -10,13 +14,18 @@ describe("RLS (base locale)", () => {
   let a;
   let b;
   let furnitureId;
+  const forbiddenId = randomUUID();
   const admin = adminClient();
   const anon = anonClient();
 
   beforeAll(async () => {
     a = await createTestUser({ metadata: { username: "user_a" } });
     b = await createTestUser({ metadata: { username: "user_b" } });
-    const { data, error } = await admin.from("furniture").select("furniture_id").limit(1).single();
+    const { data, error } = await admin
+      .from("furniture")
+      .insert({ title: "rls-test", product_id: CHAISE })
+      .select("furniture_id")
+      .single();
     if (error) throw error;
     furnitureId = data.furniture_id;
   });
@@ -25,18 +34,25 @@ describe("RLS (base locale)", () => {
     await deleteTestUser(a?.id).catch(() => {});
     await deleteTestUser(b?.id).catch(() => {});
     // Si une ecriture "interdite" a reussi (test rouge), ne pas laisser de trace.
-    await admin.from("category").delete().eq("label", "rls-pirate");
-    await admin.from("furniture").delete().eq("title", "rls-pirate");
-    await admin.from("product").delete().eq("title", "rls-pirate");
-    await admin.from("offer").delete().like("seller_name", "rls-%");
+    await admin.from("category").delete().eq("category_id", forbiddenId);
+    await admin.from("furniture").delete().eq("furniture_id", forbiddenId);
+    await admin.from("product").delete().eq("product_id", forbiddenId);
+    if (!furnitureId) return;
+    const { error } = await admin.from("furniture").delete().eq("furniture_id", furnitureId);
+    if (error) throw error;
   });
 
   describe("visiteur (anon)", () => {
     it("lit le catalogue et les avis", async () => {
-      const furniture = await anon.from("furniture").select("furniture_id").limit(1);
+      const furniture = await anon
+        .from("furniture")
+        .select("furniture_id")
+        .eq("furniture_id", furnitureId);
       expect(furniture.error).toBeNull();
       expect(furniture.data.length).toBe(1);
-      expect((await anon.from("review").select("review_id").limit(1)).error).toBeNull();
+      expect(
+        (await anon.from("review").select("review_id").eq("furniture_id", furnitureId)).error
+      ).toBeNull();
     });
 
     it("ne voit que les offres actives", async () => {
@@ -44,8 +60,8 @@ describe("RLS (base locale)", () => {
       const { error } = await admin.from("offer").insert(
         statuses.map((status) => ({
           furniture_id: furnitureId,
-          partner_id: "8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1",
-          url_website: "https://www.ikea.com/rls",
+          partner_id: NORD,
+          url_website: "https://design-nord.example/rls",
           price: 1,
           status,
           seller_name: `rls-${status}`,
@@ -53,26 +69,49 @@ describe("RLS (base locale)", () => {
       );
       expect(error).toBeNull();
 
-      const { data } = await anon.from("offer").select("seller_name").like("seller_name", "rls-%");
+      const { data } = await anon
+        .from("offer")
+        .select("seller_name")
+        .eq("furniture_id", furnitureId)
+        .in(
+          "seller_name",
+          statuses.map((status) => `rls-${status}`)
+        );
       expect(data).toEqual([{ seller_name: "rls-active" }]);
     });
 
     it("ne lit aucun profil", async () => {
-      const { data, error } = await anon.from("profile").select("user_id").limit(5);
+      const { data, error } = await anon
+        .from("profile")
+        .select("user_id")
+        .in("user_id", [a.id, b.id]);
       expect(Boolean(error) || data.length === 0).toBe(true);
     });
 
     it("n'ecrit pas le catalogue", async () => {
-      expect(denied(await anon.from("category").insert({ label: "rls-pirate" }).select())).toBe(
-        true
-      );
-      expect(denied(await anon.from("product").insert({ title: "rls-pirate" }).select())).toBe(
-        true
-      );
+      expect(
+        denied(
+          await anon
+            .from("category")
+            .insert({ category_id: forbiddenId, label: "rls-pirate" })
+            .select()
+        )
+      ).toBe(true);
+      expect(
+        denied(
+          await anon
+            .from("product")
+            .insert({ product_id: forbiddenId, title: "rls-pirate" })
+            .select()
+        )
+      ).toBe(true);
     });
 
     it("lit les produits", async () => {
-      const { data, error } = await anon.from("product").select("product_id").limit(1);
+      const { data, error } = await anon
+        .from("product")
+        .select("product_id")
+        .eq("product_id", CHAISE);
       expect(error).toBeNull();
       expect(data).toHaveLength(1);
     });
@@ -108,8 +147,14 @@ describe("RLS (base locale)", () => {
         .insert({ user_id: a.id, furniture_id: furnitureId })
         .select();
       expect(add.error).toBeNull();
-      expect((await a.client.from("favorite").select("furniture_id")).data).toHaveLength(1);
-      expect((await b.client.from("favorite").select("furniture_id")).data).toEqual([]);
+      expect(
+        (await a.client.from("favorite").select("furniture_id").eq("furniture_id", furnitureId))
+          .data
+      ).toHaveLength(1);
+      expect(
+        (await b.client.from("favorite").select("furniture_id").eq("furniture_id", furnitureId))
+          .data
+      ).toEqual([]);
     });
 
     it("ne cree pas de favori au nom d'un autre", async () => {
@@ -142,13 +187,17 @@ describe("RLS (base locale)", () => {
 
     it("n'ecrit pas le catalogue", async () => {
       expect(
-        denied(await a.client.from("furniture").insert({ title: "rls-pirate" }).select())
+        denied(
+          await a.client
+            .from("furniture")
+            .insert({ furniture_id: forbiddenId, product_id: CHAISE, title: "rls-pirate" })
+            .select()
+        )
       ).toBe(true);
     });
   });
 
   describe("historique de prix et tables de suivi", () => {
-    const IKEA = "8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1";
     const offers = {};
 
     beforeAll(async () => {
@@ -157,8 +206,8 @@ describe("RLS (base locale)", () => {
           .from("offer")
           .insert({
             furniture_id: furnitureId,
-            partner_id: IKEA,
-            url_website: "https://www.ikea.com/rls-ph",
+            partner_id: NORD,
+            url_website: "https://design-nord.example/rls-ph",
             price: 10,
             status,
             seller_name: `rls-ph-${status}`,
@@ -186,12 +235,21 @@ describe("RLS (base locale)", () => {
 
     it.each([
       ["click_out", () => ({ offer_id: offers.active })],
-      ["ingestion_run", () => ({ partner_id: IKEA })],
+      ["ingestion_run", () => ({ partner_id: NORD })],
     ])("%s : ni lecture ni ecriture pour anon et authenticated", async (table, row) => {
       for (const client of [anon, a.client]) {
-        const read = await client.from(table).select("*").limit(1);
+        const filter = row();
+        const read = await client.from(table).select("*").match(filter).limit(1);
         expect(Boolean(read.error) || read.data.length === 0).toBe(true);
-        expect(denied(await client.from(table).insert(row()).select())).toBe(true);
+        const result = await client.from(table).insert(filter).select();
+        if (table === "ingestion_run" && result.data?.length) {
+          const { error } = await admin
+            .from(table)
+            .delete()
+            .eq("ingestion_run_id", result.data[0].ingestion_run_id);
+          if (error) throw error;
+        }
+        expect(denied(result)).toBe(true);
       }
     });
   });

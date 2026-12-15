@@ -14,8 +14,8 @@ on:
         type: boolean
         default: false
   # Active a la bascule (tache 14) : chaque nuit a 3 h UTC.
-  # schedule:
-  #   - cron: "0 3 * * *"
+  schedule:
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read

@@ -1,2 +1,0 @@
-supabase==2.18.1
-ikea_api[requests]==2.4.0

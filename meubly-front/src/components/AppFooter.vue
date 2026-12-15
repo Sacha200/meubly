@@ -42,7 +42,7 @@
           <ul class="space-y-2">
             <li><router-link to="/" class="footer-link">Accueil</router-link></li>
             <li>
-              <router-link to="/resultat-recherche" class="footer-link">Rechercher</router-link>
+              <router-link to="/produits" class="footer-link">Tous les produits</router-link>
             </li>
             <li><router-link to="/favoris" class="footer-link">Favoris</router-link></li>
             <li><a href="#" class="footer-link">À propos</a></li>
