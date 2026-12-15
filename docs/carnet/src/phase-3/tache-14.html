@@ -1,0 +1,141 @@
+<title>Tâche 14, la bascule</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+{{css}}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#etapes">Les étapes, dans l'ordre</a></li>
+      <li><a href="#collectes">Premières collectes en prod</a></li>
+      <li><a href="#migration">La migration</a></li>
+      <li><a href="#front">Le site</a></li>
+      <li><a href="#images">Images de la génération IA</a></li>
+      <li><a href="#verifs">Vérifications en prod</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 14 : la bascule</h1>
+      <p class="lede">Le site passe de l'ancien catalogue IKEA au catalogue multi-marchands (Connox, Fleux, Nordic Nest). Le code part en prod d'abord, les données IKEA sont supprimées ensuite.</p>
+      <div class="meta">
+        <span class="chip ok">PR #47</span>
+        <span class="chip ok">PR #48</span>
+        <span class="chip">feat/phase-3-switch</span>
+        <span class="chip">4 au 15 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Un seul catalogue</b><span>Plus aucun article IKEA à l'écran ni en base. Tout meuble est désormais une variante d'un produit.</span></li>
+        <li><b>Ordre voulu</b><span>Le code qui n'affiche plus IKEA est déployé avant la suppression des données : aucun visiteur ne tombe sur une fiche vide entre les deux.</span></li>
+        <li><b>Prod sous contrôle</b><span>Chaque écriture en prod a reçu l'accord explicite du propriétaire juste avant. Le <code>db push</code> est lancé par lui, depuis son terminal.</span></li>
+      </ul>
+    </section>
+
+    <section id="etapes">
+      <h2>Les étapes, dans l'ordre</h2>
+      <ol class="plain">
+        <li><b>Prérequis prod :</b> migrations des tâches 1, 4 et 6 poussées, partenaires Connox, Fleux et Nordic Nest créés avec leur adaptateur, secrets GitHub posés.</li>
+        <li><b>Premières collectes</b>, un marchand à la fois, par lancement manuel du workflow <code>ingest</code>.</li>
+        <li><b>Code de bascule</b> sur la branche : routes, liens, suppression des anciennes vues et de <code>bd/ingestion</code>, <code>schedule</code> actif.</li>
+        <li><b>Chiffrage IKEA</b> (lecture seule) puis sauvegarde complète hors git : <code>data/prod-backup-2026-12-10-ikea.sql</code>.</li>
+        <li><b>Relecture</b> (<code>/code-review</code>) : deux vrais défauts trouvés et corrigés avant la fusion (voir plus bas).</li>
+        <li><b>Fusion de la PR #47</b>, déploiements Render et Vercel en ligne.</li>
+        <li><b><code>db push --dry-run</code></b> (une seule migration listée), puis <b><code>db push --linked</code></b> par le propriétaire.</li>
+        <li><b>Vérifications en prod</b>, puis plan coché (PR #48).</li>
+      </ol>
+    </section>
+
+    <section id="collectes">
+      <h2>Premières collectes en prod</h2>
+      <table>
+        <thead><tr><th>Marchand</th><th>Date</th><th>Durée</th><th>Offres actives</th><th>Erreurs</th></tr></thead>
+        <tbody>
+          <tr><td>Fleux</td><td>4 déc.</td><td>56 min</td><td>1 267</td><td>2</td></tr>
+          <tr><td>Connox</td><td>9 déc.</td><td>4 h 26</td><td>9 922 (+ 40 périmées)</td><td>22</td></tr>
+          <tr><td>Nordic Nest</td><td>10 déc.</td><td>4 h 30</td><td>7 086</td><td>104 (50 conservées)</td></tr>
+        </tbody>
+      </table>
+      <ul class="notes">
+        <li><b>Erreurs</b><span>Toutes celles conservées sont le même garde-fou : « page rattachée à plusieurs produits ». Une page marchand dont les variantes renvoient, par leur EAN, à des produits différents est écartée plutôt que mal rattachée.</span></li>
+        <li><b>Résultat</b><span>8 218 produits, dont 608 vendus par au moins deux marchands. Base à 122 Mo, sous la limite fixée de 250 Mo.</span></li>
+      </ul>
+    </section>
+
+    <section id="migration">
+      <h2>La migration <code>phase3_contract</code></h2>
+      <p>Elle retire IKEA puis rend le rattachement à un produit obligatoire. Elle est idempotente et s'arrête en erreur s'il reste un meuble sans produit.</p>
+<pre><code class="language-sql">{{code:supabase/migrations/20261209120000_phase3_contract.sql}}</code></pre>
+      <ul class="notes">
+        <li><b>Cascades</b><span>Supprimer une offre emporte son historique de prix et ses clics ; supprimer un meuble emporte ses images, ses catégories, ses favoris et ses avis. Le chiffrage a été fait avant : 7 897 offres, 7 898 meubles, 29 152 images, 6 773 fiches marchand, 2 favoris, 0 avis.</span></li>
+        <li><b>Correction issue de la relecture</b><span>La première version gardait toutes les catégories racines. Or l'ancienne ingestion IKEA créait ses catégories sans parent : elles étaient racines elles aussi et seraient restées, vides. La version finale garde les 11 racines du catalogue par leur libellé, plus les catégories utilisées et leurs parents. Simulée en lecture sur la prod avant le push : 11 gardées, 12 supprimées.</span></li>
+        <li><b>Vérification de l'ordre SQL</b><span>Rejouée sur la base locale dans une transaction annulée (<code>BEGIN</code> … <code>ROLLBACK</code>) : aucune erreur.</span></li>
+      </ul>
+    </section>
+
+    <section id="front">
+      <h2>Le site</h2>
+      <p>Les anciennes adresses IKEA redirigent vers la liste des produits ; la recherche, l'accueil et les favoris mènent à la fiche produit, ouverte sur la bonne variante.</p>
+<pre><code class="language-javascript">{{code:meubly-front/src/router/index.js}}</code></pre>
+<pre><code class="language-javascript">{{code:meubly-front/src/api/productsApi.js}}</code></pre>
+      <ul class="notes">
+        <li><b>productLink</b><span>Construit le lien <code>/produit/&lt;product_id&gt;?variante=&lt;furniture_id&gt;</code> à partir d'un meuble : un seul endroit à changer si l'adresse de la fiche évolue.</span></li>
+        <li><b>GET /furnitures</b><span>Côté back, la recherche ne renvoie plus les meubles sans produit et renvoie <code>product_id</code>, nécessaire pour construire le lien.</span></li>
+        <li><b>Supprimé</b><span><code>ResultatRechercheView</code>, <code>ProductDetailView</code>, <code>ProductDetail</code>, <code>TableComparison</code>, les filtres non importés, le test Cypress de l'ancienne fiche, <code>bd/ingestion/</code> et son service Docker : environ 4 200 lignes.</span></li>
+      </ul>
+    </section>
+
+    <section id="images">
+      <h2>Images de la génération IA</h2>
+      <p>Deuxième défaut trouvé par la relecture : la génération de scène IA ne télécharge que des images d'hôtes autorisés (protection anti-SSRF). La liste par défaut n'autorisait qu'IKEA ; toutes les images du nouveau catalogue auraient été refusées.</p>
+<pre><code class="language-javascript">{{code:meubly-back/utils/imageFetch.js}}</code></pre>
+      <ul class="notes">
+        <li><b>Hôtes réels</b><span>Relevés en prod : <code>cdn.shopify.com</code> (Connox, Fleux), <code>prod.nordicnest.dev</code> et <code>prod.kitchentime.dev</code> (Nordic Nest).</span></li>
+        <li><b>Variable d'environnement</b><span><code>AI_IMAGE_HOSTS</code> remplace toute la liste si elle existe. Le propriétaire a vérifié qu'elle n'existe pas sur Render.</span></li>
+        <li><b>Tests</b><span>Écrits d'abord et en échec : un test de la liste par défaut, et la couverture des tests de génération passée sur une image Shopify.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications en prod (15 déc.)</h2>
+      <div>
+        <div class="cmd">Partenaires<span class="chip ok">Connox, Fleux, Nordic Nest</span></div>
+        <div class="cmd">Offres IKEA, meubles sans produit<span class="chip ok">0 et 0</span></div>
+        <div class="cmd"><code>furniture.product_id</code><span class="chip ok">NOT NULL, cascade</span></div>
+        <div class="cmd">Catégories<span class="chip ok">11 racines</span></div>
+        <div class="cmd"><code>GET /products</code>, fiche produit<span class="chip ok">200</span></div>
+        <div class="cmd"><code>GET /out/:id</code><span class="chip ok">302 vers le marchand, 1 ligne click_out</span></div>
+        <div class="cmd">Page <code>/produits</code><span class="chip ok">8 199 produits, aucun IKEA</span></div>
+        <div class="cmd">Advisors Supabase<span class="chip ok">aucune ERROR</span></div>
+        <div class="cmd">CI back et front, PR #47<span class="chip ok">verts</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Relire avant de toucher la prod :</b> les deux défauts trouvés par la relecture auraient laissé 12 catégories vides et cassé la génération IA, sans qu'aucun test ne le signale.</li>
+        <li><b>Chiffrer avec la même logique que la migration</b> reproduit son erreur : le premier chiffrage annonçait 0 catégorie supprimée, comme la migration fautive.</li>
+        <li><b>À regarder à la clôture :</b> 8 199 produits affichés pour 8 218 en base (sans doute sans offre active, non vérifié) ; 935 « mises à jour » sur la première collecte Nordic Nest ; 54 erreurs Nordic Nest non conservées.</li>
+        <li><b>Suite :</b> la collecte tourne chaque nuit à 3 h UTC. Tâche 15, clôture de phase, après 7 nuits de collecte.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>
