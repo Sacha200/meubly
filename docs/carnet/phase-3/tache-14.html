@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tâche 14, la bascule</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : page de documentation sobre, sommaire a gauche sur grand ecran, une colonne sur telephone. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #8a6a1f;
+  --code-bg: #f6f8fa;
+  --ok: #1a7f37;
+  --warn-soft: #fff8e6;
+  --warn: #8a5a00;
+  --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-com: #6e7781; --tk-fn: #8250df;
+  --f-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #0f1115; --ink: #e6edf3; --muted: #9198a1; --line: #2a2f37;
+  --accent: #d6b25e; --code-bg: #161b22; --ok: #3fb950; --warn-soft: #2a2414; --warn: #e3b341;
+  --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-com: #8b949e; --tk-fn: #d2a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font: 15.5px/1.65 var(--f-body); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-block: 3rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3.5rem;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 2rem; } nav.toc { position: static; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2rem); align-self: start; font-size: .875rem; }
+nav.toc summary { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 .6rem; cursor: pointer; white-space: nowrap; }
+nav.toc summary:hover { color: var(--ink); }
+/* Sommaire replie : la colonne se reduit a son titre et le texte prend la place. */
+.wrap:has(nav.toc details:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: .15rem 0; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); }
+nav.toc .sub a { padding-left: .9rem; font-size: .82rem; }
+main { min-width: 0; display: grid; gap: 3rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-body); text-wrap: balance; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 1.9rem; font-weight: 600; }
+h2 { font-size: 1.3rem; font-weight: 600; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1rem; font-weight: 600; }
+section { display: grid; gap: .9rem; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: .8rem; color: var(--muted); }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+.chip { font-size: .85rem; color: var(--muted); }
+.chip.ok { color: var(--ok); }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul.plain, ol.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); font-weight: 500; }
+td code { white-space: nowrap; }
+ol.steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .7rem; max-width: 70ch; }
+ol.steps li::marker { color: var(--muted); }
+ol.steps strong { display: block; font-weight: 500; }
+ol.steps span { color: var(--muted); }
+.file { display: grid; gap: .75rem; padding-top: 1.5rem; }
+.file .path { font: .8rem var(--f-mono); color: var(--muted); }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 1rem 1.1rem; font: .83rem/1.6 var(--f-mono); tab-size: 2; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.notes { display: grid; margin: 0; padding: 0; list-style: none; max-width: 72ch; }
+.notes li { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font: 500 .8rem/1.6 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.notes span { color: var(--muted); }
+@media (max-width: 560px) { .notes li { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+.callout { border-radius: 6px; padding: .9rem 1.1rem; display: grid; gap: .4rem; }
+.callout.warn { background: var(--warn-soft); }
+.callout.warn .eyebrow { color: var(--warn); font-weight: 500; }
+.fix { display: grid; gap: .6rem; }
+.cmd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.cmd code { overflow-wrap: anywhere; }
+.cmd .chip { white-space: nowrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-kw); }
+.hljs-string, .hljs-regexp { color: var(--tk-str); }
+.hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: var(--tk-fn); }
+.hljs-subst, .hljs-params, .hljs-variable { color: var(--ink); }
+.back { font-size: .85rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+figure.capture { margin: 1rem 0; display: grid; gap: .5rem; }
+figure.capture img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+figure.capture figcaption { font-size: .9rem; color: var(--muted); }
+/* Captures mobiles (nom en -375) : format ecran de telephone, haut de page seulement. */
+figure.capture img[src$="-375.png"] { width: 280px; max-width: 100%; aspect-ratio: 375 / 760; object-fit: cover; object-position: top; }
+figure.diagram { margin: 0; display: grid; gap: .6rem; }
+figure.diagram svg { width: 100%; max-width: 760px; height: auto; justify-self: center; border: 1px solid var(--line); border-radius: 10px; }
+figure.diagram figcaption { font-size: .85rem; color: var(--muted); text-align: center; }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <details open>
+    <summary>Sommaire</summary>
+    <ol>
+      <li><a href="#objectif">Objectif</a></li>
+      <li><a href="#etapes">Les étapes, dans l'ordre</a></li>
+      <li><a href="#collectes">Premières collectes en prod</a></li>
+      <li><a href="#migration">La migration</a></li>
+      <li><a href="#front">Le site</a></li>
+      <li><a href="#images">Images de la génération IA</a></li>
+      <li><a href="#verifs">Vérifications en prod</a></li>
+      <li><a href="#retenir">À retenir</a></li>
+    </ol>
+    </details>
+  </nav>
+
+  <main>
+    <header style="display:grid;gap:.9rem">
+      <a class="back" href="index.html">&larr; Carnet de la phase 3</a>
+      <span class="eyebrow">Prixoli · phase 3</span>
+      <h1>Tâche 14 : la bascule</h1>
+      <p class="lede">Le site passe de l'ancien catalogue IKEA au catalogue multi-marchands (Connox, Fleux, Nordic Nest). Le code part en prod d'abord, les données IKEA sont supprimées ensuite.</p>
+      <div class="meta">
+        <span class="chip ok">PR #47</span>
+        <span class="chip ok">PR #48</span>
+        <span class="chip">feat/phase-3-switch</span>
+        <span class="chip">4 au 15 déc. 2026</span>
+      </div>
+    </header>
+
+    <section id="objectif">
+      <h2>Objectif</h2>
+      <ul class="notes">
+        <li><b>Un seul catalogue</b><span>Plus aucun article IKEA à l'écran ni en base. Tout meuble est désormais une variante d'un produit.</span></li>
+        <li><b>Ordre voulu</b><span>Le code qui n'affiche plus IKEA est déployé avant la suppression des données : aucun visiteur ne tombe sur une fiche vide entre les deux.</span></li>
+        <li><b>Prod sous contrôle</b><span>Chaque écriture en prod a reçu l'accord explicite du propriétaire juste avant. Le <code>db push</code> est lancé par lui, depuis son terminal.</span></li>
+      </ul>
+    </section>
+
+    <section id="etapes">
+      <h2>Les étapes, dans l'ordre</h2>
+      <ol class="plain">
+        <li><b>Prérequis prod :</b> migrations des tâches 1, 4 et 6 poussées, partenaires Connox, Fleux et Nordic Nest créés avec leur adaptateur, secrets GitHub posés.</li>
+        <li><b>Premières collectes</b>, un marchand à la fois, par lancement manuel du workflow <code>ingest</code>.</li>
+        <li><b>Code de bascule</b> sur la branche : routes, liens, suppression des anciennes vues et de <code>bd/ingestion</code>, <code>schedule</code> actif.</li>
+        <li><b>Chiffrage IKEA</b> (lecture seule) puis sauvegarde complète hors git : <code>data/prod-backup-2026-12-10-ikea.sql</code>.</li>
+        <li><b>Relecture</b> (<code>/code-review</code>) : deux vrais défauts trouvés et corrigés avant la fusion (voir plus bas).</li>
+        <li><b>Fusion de la PR #47</b>, déploiements Render et Vercel en ligne.</li>
+        <li><b><code>db push --dry-run</code></b> (une seule migration listée), puis <b><code>db push --linked</code></b> par le propriétaire.</li>
+        <li><b>Vérifications en prod</b>, puis plan coché (PR #48).</li>
+      </ol>
+    </section>
+
+    <section id="collectes">
+      <h2>Premières collectes en prod</h2>
+      <table>
+        <thead><tr><th>Marchand</th><th>Date</th><th>Durée</th><th>Offres actives</th><th>Erreurs</th></tr></thead>
+        <tbody>
+          <tr><td>Fleux</td><td>4 déc.</td><td>56 min</td><td>1 267</td><td>2</td></tr>
+          <tr><td>Connox</td><td>9 déc.</td><td>4 h 26</td><td>9 922 (+ 40 périmées)</td><td>22</td></tr>
+          <tr><td>Nordic Nest</td><td>10 déc.</td><td>4 h 30</td><td>7 086</td><td>104 (50 conservées)</td></tr>
+        </tbody>
+      </table>
+      <ul class="notes">
+        <li><b>Erreurs</b><span>Toutes celles conservées sont le même garde-fou : « page rattachée à plusieurs produits ». Une page marchand dont les variantes renvoient, par leur EAN, à des produits différents est écartée plutôt que mal rattachée.</span></li>
+        <li><b>Résultat</b><span>8 218 produits, dont 608 vendus par au moins deux marchands. Base à 122 Mo, sous la limite fixée de 250 Mo.</span></li>
+      </ul>
+    </section>
+
+    <section id="migration">
+      <h2>La migration <code>phase3_contract</code></h2>
+      <p>Elle retire IKEA puis rend le rattachement à un produit obligatoire. Elle est idempotente et s'arrête en erreur s'il reste un meuble sans produit.</p>
+<pre><code class="language-sql">-- Phase 3 : retrait du catalogue IKEA et rattachement obligatoire des variantes.
+-- Idempotent.
+
+-- Les clics et l'historique des prix suivent les offres en cascade.
+DELETE FROM public.offer
+WHERE partner_id = '8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1';
+
+DELETE FROM public.furniture
+WHERE product_id IS NULL;
+
+-- Partenaire IKEA : ses fiches partner_product et offres partent en cascade,
+-- ses executions d'ingestion (FK sans cascade) sont retirees avant.
+DELETE FROM public.ingestion_run WHERE partner_id = '8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1';
+DELETE FROM public.partner WHERE partner_id = '8d2e3d7c-1f4a-4a2c-8c3f-0b9cf7f8e2a1';
+
+-- Garder les 11 racines du catalogue (migration product_variants, section 6), les categories
+-- utilisees et leurs ancetres. Les categories IKEA sont aussi des racines : un simple
+-- "parent_id IS NULL" les garderait vides.
+-- La FK parent_id (NO ACTION) est verifiee apres le DELETE complet.
+WITH RECURSIVE categories_a_garder AS (
+  SELECT c.category_id, c.parent_id
+  FROM public.category c
+  WHERE (c.parent_id IS NULL AND c.label IN (
+       'Salon', 'Chambre', 'Bureau', 'Cuisine et salle a manger', 'Salle de bain',
+       'Jardin et exterieur', 'Luminaires', 'Decoration', 'Rangement', 'Enfant', 'Autres'
+     ))
+     OR EXISTS (
+       SELECT 1 FROM public.furniture_category fc WHERE fc.category_id = c.category_id
+     )
+  UNION
+  SELECT parent.category_id, parent.parent_id
+  FROM public.category parent
+  JOIN categories_a_garder child ON child.parent_id = parent.category_id
+)
+DELETE FROM public.category c
+WHERE NOT EXISTS (
+  SELECT 1 FROM categories_a_garder garder WHERE garder.category_id = c.category_id
+);
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.furniture WHERE product_id IS NULL) THEN
+    RAISE EXCEPTION 'Phase 3 : des meubles sans product_id subsistent';
+  END IF;
+END
+$$;
+
+ALTER TABLE public.furniture
+  ALTER COLUMN product_id SET NOT NULL,
+  DROP CONSTRAINT IF EXISTS furniture_product_id_fkey;
+
+ALTER TABLE public.furniture
+  ADD CONSTRAINT furniture_product_id_fkey
+  FOREIGN KEY (product_id) REFERENCES public.product (product_id) ON DELETE CASCADE;</code></pre>
+      <ul class="notes">
+        <li><b>Cascades</b><span>Supprimer une offre emporte son historique de prix et ses clics ; supprimer un meuble emporte ses images, ses catégories, ses favoris et ses avis. Le chiffrage a été fait avant : 7 897 offres, 7 898 meubles, 29 152 images, 6 773 fiches marchand, 2 favoris, 0 avis.</span></li>
+        <li><b>Correction issue de la relecture</b><span>La première version gardait toutes les catégories racines. Or l'ancienne ingestion IKEA créait ses catégories sans parent : elles étaient racines elles aussi et seraient restées, vides. La version finale garde les 11 racines du catalogue par leur libellé, plus les catégories utilisées et leurs parents. Simulée en lecture sur la prod avant le push : 11 gardées, 12 supprimées.</span></li>
+        <li><b>Vérification de l'ordre SQL</b><span>Rejouée sur la base locale dans une transaction annulée (<code>BEGIN</code> … <code>ROLLBACK</code>) : aucune erreur.</span></li>
+      </ul>
+    </section>
+
+    <section id="front">
+      <h2>Le site</h2>
+      <p>Les anciennes adresses IKEA redirigent vers la liste des produits ; la recherche, l'accueil et les favoris mènent à la fiche produit, ouverte sur la bonne variante.</p>
+<pre><code class="language-javascript">import { createRouter, createWebHistory } from "vue-router";
+import { useAuthStore } from "../stores/authStore.js";
+import HomeView from "../views/HomeView.vue";
+import RegisterPage from "../views/RegisterPage.vue";
+import LogoutView from "../views/LogoutView.vue";
+import FavoritesView from "../views/FavoritesView.vue";
+import LoginPage from "../views/LoginPage.vue";
+import AdminFurnituresView from "../views/Admin/furnitures/listView.vue";
+import AdminUpdateFurnitureView from "../views/Admin/furnitures/updateView.vue";
+import SupabaseAuthCallbackView from "../views/SupabaseAuthCallbackView.vue";
+import VerifyEmailCodeView from "../views/VerifyEmailCodeView.vue";
+import ResetPasswordView from "../views/ResetPasswordView.vue";
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: "/", name: "Home", component: HomeView },
+    // Anciennes adresses du catalogue IKEA : leurs identifiants n'existent plus apres la bascule.
+    {
+      path: "/resultat-recherche",
+      redirect: (to) =&gt; ({ path: "/produits", query: { q: to.query.q } }),
+    },
+    { path: "/product-detail/:id", redirect: "/produits" },
+    { path: "/login", name: "Login", component: LoginPage },
+    { path: "/logout", name: "Logout", component: LogoutView },
+    { path: "/favoris", name: "Favorites", component: FavoritesView },
+    { path: "/register", name: "Register", component: RegisterPage },
+    { path: "/auth/callback", name: "AuthCallback", component: SupabaseAuthCallbackView },
+    // Doit rester egal a RESET_PASSWORD_PATH (src/api/authApi.js), cible du lien envoye par email
+    { path: "/reinitialiser-mot-de-passe", name: "ResetPassword", component: ResetPasswordView },
+    { path: "/verify-email", name: "VerifyEmail", component: VerifyEmailCodeView },
+
+    // Catalogue
+    {
+      path: "/produits",
+      name: "Products",
+      component: () =&gt; import("../views/ProductListView.vue"),
+    },
+    {
+      path: "/a-propos-des-prix",
+      name: "AboutPrices",
+      component: () =&gt; import("../views/AboutPricesView.vue"),
+    },
+    {
+      path: "/produit/:productId",
+      name: "Product",
+      component: () =&gt; import("../views/ProductView.vue"),
+    },
+
+    // Routes d'administration - Utilisateurs
+    {
+      path: "/admin/users",
+      name: "AdminUsers",
+      meta: { roles: ["ADMIN"] },
+      component: () =&gt; import("../views/Admin/user/listView.vue"),
+    },
+
+    // Routes d'administration - Fournisseurs
+    {
+      path: "/admin/providers",
+      name: "AdminProviders",
+      meta: { roles: ["ADMIN"] },
+      component: () =&gt; import("../views/Admin/provider/listView.vue"),
+    },
+    {
+      path: "/admin/providers/create",
+      name: "AdminProviderCreate",
+      meta: { roles: ["ADMIN"] },
+      component: () =&gt; import("../views/Admin/provider/createView.vue"),
+    },
+    {
+      path: "/admin/providers/:id/edit",
+      name: "AdminProviderUpdate",
+      meta: { roles: ["ADMIN"] },
+      component: () =&gt; import("../views/Admin/provider/updateView.vue"),
+    },
+
+    // Routes d'administration - Flux (collecte des marchands)
+    {
+      path: "/admin/flux",
+      name: "AdminFlux",
+      meta: { roles: ["ADMIN"] },
+      component: () =&gt; import("../views/Admin/flux/listView.vue"),
+    },
+
+    // Routes d'administration - Meubles (existantes)
+    {
+      path: "/admin/furnitures",
+      name: "AdminFurnitures",
+      meta: { roles: ["ADMIN"] },
+      component: AdminFurnituresView,
+    },
+    {
+      path: "/admin/furnitures/:id",
+      name: "AdminUpdateFurniture",
+      meta: { roles: ["ADMIN"] },
+      component: AdminUpdateFurnitureView,
+    },
+  ],
+});
+
+router.beforeEach((to, _from, next) =&gt; {
+  if (!to.meta.roles) return next();
+
+  const authStore = useAuthStore();
+  authStore._loadRole();
+
+  if (authStore.role &amp;&amp; Array.isArray(to.meta.roles) &amp;&amp; to.meta.roles.includes(authStore.role)) {
+    next();
+  } else {
+    next("/");
+  }
+});
+
+export default router;</code></pre>
+<pre><code class="language-javascript">import API_BASE from "./apiBase";
+
+// Catalogue phase 3 : produits, variantes, historique de prix, clic sortant.
+
+async function getJson(url) {
+  const response = await fetch(url);
+  const body = await response.json().catch(() =&gt; ({}));
+  if (!response.ok) {
+    throw new Error(body.error || body.errors?.[0]?.msg || `Erreur HTTP: ${response.status}`);
+  }
+  return body;
+}
+
+/**
+ * Liste paginee ; parametres aux noms de l'API (q, category, brand, min_price, max_price, multi,
+ * sort, page, page_size). Les valeurs vides ne sont pas envoyees.
+ * @returns {Promise&lt;{ items: object[], total: number, page: number, page_size: number }&gt;}
+ */
+export function listProducts(params = {}) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter(
+      ([, value]) =&gt; value !== undefined &amp;&amp; value !== null &amp;&amp; value !== ""
+    )
+  );
+  const suffix = query.toString() ? `?${query}` : "";
+  return getJson(`${API_BASE}/products${suffix}`);
+}
+
+export const getProduct = (id) =&gt; getJson(`${API_BASE}/products/${id}`);
+
+export const getPriceHistory = (furnitureId) =&gt;
+  getJson(`${API_BASE}/furnitures/${furnitureId}/price-history`);
+
+/** Adresse du clic sortant : le back compte le clic puis redirige vers le marchand. */
+export const outUrl = (offerId) =&gt; `${API_BASE}/out/${offerId}`;
+
+/** Lien de route vers la fiche produit, ouverte sur la variante `furniture_id` du meuble. */
+export const productLink = ({ product_id, furniture_id }) =&gt; ({
+  name: "Product",
+  params: { productId: product_id },
+  query: { variante: furniture_id },
+});</code></pre>
+      <ul class="notes">
+        <li><b>productLink</b><span>Construit le lien <code>/produit/&lt;product_id&gt;?variante=&lt;furniture_id&gt;</code> à partir d'un meuble : un seul endroit à changer si l'adresse de la fiche évolue.</span></li>
+        <li><b>GET /furnitures</b><span>Côté back, la recherche ne renvoie plus les meubles sans produit et renvoie <code>product_id</code>, nécessaire pour construire le lien.</span></li>
+        <li><b>Supprimé</b><span><code>ResultatRechercheView</code>, <code>ProductDetailView</code>, <code>ProductDetail</code>, <code>TableComparison</code>, les filtres non importés, le test Cypress de l'ancienne fiche, <code>bd/ingestion/</code> et son service Docker : environ 4 200 lignes.</span></li>
+      </ul>
+    </section>
+
+    <section id="images">
+      <h2>Images de la génération IA</h2>
+      <p>Deuxième défaut trouvé par la relecture : la génération de scène IA ne télécharge que des images d'hôtes autorisés (protection anti-SSRF). La liste par défaut n'autorisait qu'IKEA ; toutes les images du nouveau catalogue auraient été refusées.</p>
+<pre><code class="language-javascript">import axios from "axios";
+import { httpError } from "./httpError.js";
+
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "host.docker.internal"]);
+
+/**
+ * Developpement local explicite (`NODE_ENV=development`, pose par docker-compose.dev.yml).
+ * Toute autre valeur, absente comprise, applique les regles de production.
+ * @returns {boolean}
+ */
+export function isLocalDev() {
+  return process.env.NODE_ENV === "development";
+}
+
+/**
+ * Hotes d'images que le serveur a le droit de telecharger (anti-SSRF).
+ * `AI_IMAGE_HOSTS` (separes par des virgules) remplace la liste par defaut.
+ * Une entree commencant par "." autorise ce domaine et ses sous-domaines.
+ * @returns {string[]}
+ */
+export function getAllowedImageHosts() {
+  if (process.env.AI_IMAGE_HOSTS) {
+    return process.env.AI_IMAGE_HOSTS.split(",")
+      .map((host) =&gt; host.trim().toLowerCase())
+      .filter(Boolean);
+  }
+  // CDN d'images des marchands collectes (Shopify : Connox, Fleux ; Nordic Nest et sa marque soeur).
+  const hosts = [
+    "cdn.shopify.com",
+    "prod.nordicnest.dev",
+    "prod.kitchentime.dev",
+    "images.unsplash.com",
+  ];
+  try {
+    hosts.push(new URL(process.env.SUPABASE_URL).hostname);
+  } catch {
+    // SUPABASE_URL absente : pas d'hote Storage autorise.
+  }
+  return hosts;
+}
+
+function isAllowedHost(hostname, allowedHosts) {
+  return allowedHosts.some((entry) =&gt;
+    entry.startsWith(".")
+      ? hostname.endsWith(entry) || hostname === entry.slice(1)
+      : hostname === entry
+  );
+}
+
+/**
+ * Telecharge une image uniquement depuis un hote autorise, sans suivre de redirection,
+ * avec une taille maximale et un type `image/*`.
+ * @param {string} url
+ * @param {{ allowedHosts: string[], maxBytes?: number }} options
+ * @returns {Promise&lt;Buffer&gt;}
+ * @throws {Error &amp; { statusCode: number }} 400 source refusee, 502 telechargement impossible
+ */
+export async function fetchAllowedImage(url, { allowedHosts, maxBytes = MAX_IMAGE_BYTES }) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw httpError(400, "Image source non autorisee");
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  const localDev = isLocalDev() &amp;&amp; LOCAL_HOSTS.has(hostname);
+  const protocolOk = parsed.protocol === "https:" || (localDev &amp;&amp; parsed.protocol === "http:");
+  if (!protocolOk || (!localDev &amp;&amp; !isAllowedHost(hostname, allowedHosts))) {
+    throw httpError(400, "Image source non autorisee");
+  }
+
+  let response;
+  try {
+    response = await axios.get(parsed.toString(), {
+      responseType: "arraybuffer",
+      maxRedirects: 0,
+      maxContentLength: maxBytes,
+      timeout: 15000,
+    });
+  } catch {
+    throw httpError(502, "Image source indisponible");
+  }
+
+  const contentType = String(response.headers?.["content-type"] || "");
+  if (!contentType.startsWith("image/")) {
+    throw httpError(400, "La source n'est pas une image");
+  }
+  return Buffer.from(response.data);
+}</code></pre>
+      <ul class="notes">
+        <li><b>Hôtes réels</b><span>Relevés en prod : <code>cdn.shopify.com</code> (Connox, Fleux), <code>prod.nordicnest.dev</code> et <code>prod.kitchentime.dev</code> (Nordic Nest).</span></li>
+        <li><b>Variable d'environnement</b><span><code>AI_IMAGE_HOSTS</code> remplace toute la liste si elle existe. Le propriétaire a vérifié qu'elle n'existe pas sur Render.</span></li>
+        <li><b>Tests</b><span>Écrits d'abord et en échec : un test de la liste par défaut, et la couverture des tests de génération passée sur une image Shopify.</span></li>
+      </ul>
+    </section>
+
+    <section id="verifs">
+      <h2>Vérifications en prod (15 déc.)</h2>
+      <div>
+        <div class="cmd">Partenaires<span class="chip ok">Connox, Fleux, Nordic Nest</span></div>
+        <div class="cmd">Offres IKEA, meubles sans produit<span class="chip ok">0 et 0</span></div>
+        <div class="cmd"><code>furniture.product_id</code><span class="chip ok">NOT NULL, cascade</span></div>
+        <div class="cmd">Catégories<span class="chip ok">11 racines</span></div>
+        <div class="cmd"><code>GET /products</code>, fiche produit<span class="chip ok">200</span></div>
+        <div class="cmd"><code>GET /out/:id</code><span class="chip ok">302 vers le marchand, 1 ligne click_out</span></div>
+        <div class="cmd">Page <code>/produits</code><span class="chip ok">8 199 produits, aucun IKEA</span></div>
+        <div class="cmd">Advisors Supabase<span class="chip ok">aucune ERROR</span></div>
+        <div class="cmd">CI back et front, PR #47<span class="chip ok">verts</span></div>
+      </div>
+    </section>
+
+    <section id="retenir">
+      <h2>À retenir</h2>
+      <ul class="plain">
+        <li><b>Relire avant de toucher la prod :</b> les deux défauts trouvés par la relecture auraient laissé 12 catégories vides et cassé la génération IA, sans qu'aucun test ne le signale.</li>
+        <li><b>Chiffrer avec la même logique que la migration</b> reproduit son erreur : le premier chiffrage annonçait 0 catégorie supprimée, comme la migration fautive.</li>
+        <li><b>À regarder à la clôture :</b> 8 199 produits affichés pour 8 218 en base (sans doute sans offre active, non vérifié) ; 935 « mises à jour » sur la première collecte Nordic Nest ; 54 erreurs Nordic Nest non conservées.</li>
+        <li><b>Suite :</b> la collecte tourne chaque nuit à 3 h UTC. Tâche 15, clôture de phase, après 7 nuits de collecte.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>try { hljs.highlightAll(); } catch (e) { /* sans coloration, le code reste lisible */ }</script>

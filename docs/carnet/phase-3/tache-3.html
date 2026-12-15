@@ -71,7 +71,7 @@ p { margin: 0; max-width: 68ch; }
 .chip { font-size: .85rem; color: var(--muted); }
 .chip.ok { color: var(--ok); }
 code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
-ul.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
+ul.plain, ol.plain { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; max-width: 70ch; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -371,7 +371,10 @@ export const shopify = {
     return brands;
   },
 
+  /** maxDetailsPerRun limite les lectures .js lentes sans interrompre le rafraichissement des offres. */
   async *listItems(ctx, brands) {
+    const maxDetails = ctx.config.maxDetailsPerRun ?? Infinity;
+    let detailsFetched = 0;
     for await (const products of catalogPages(ctx)) {
       for (const summary of products) {
         if (!brands.has(normText(summary.vendor ?? ""))) continue;
@@ -381,6 +384,8 @@ export const shopify = {
           yield* toItems(ctx.config, fromSummary(summary), known.gtins);
           continue;
         }
+        if (detailsFetched &gt;= maxDetails) continue;
+        detailsFetched++;
         const url = `${ctx.config.baseUrl}/products/${summary.handle}.js`;
         yield* toItems(
           ctx.config,
@@ -473,6 +478,38 @@ describe("adaptateur shopify", () =&gt; {
     const items = await collect(ctx, ["hay"]);
     expect(jsCalls(ctx)).toEqual([HAY_JS, `${BASE}/products/lampe-de-table-apex.js`]);
     expect(items).toHaveLength(5);
+  });
+
+  it("limite les lectures .js des nouveaux produits", async () =&gt; {
+    const ctx = makeCtx({ config: { maxDetailsPerRun: 1 } });
+    const items = await collect(ctx, ["hay"]);
+    expect(jsCalls(ctx)).toEqual([HAY_JS]);
+    expect(items.map(({ pageId }) =&gt; pageId)).toEqual(["15899599700312", "15899599700312"]);
+  });
+
+  it("rafraichit une page inchangee apres avoir atteint la limite", async () =&gt; {
+    const { products } = JSON.parse(fixture("products-page1.json"));
+    const apex = products.find(({ handle }) =&gt; handle === "lampe-de-table-apex");
+    const ctx = makeCtx({
+      config: { maxDetailsPerRun: 1 },
+      override: {
+        [`${BASE}/products.json?limit=250&amp;page=1`]: {
+          products: products.filter((product) =&gt; product !== apex),
+        },
+        [`${BASE}/products.json?limit=250&amp;page=2`]: { products: [apex] },
+        [`${BASE}/products.json?limit=250&amp;page=3`]: { products: [] },
+      },
+      knownPages: new Map([
+        [
+          String(apex.id),
+          { updatedAt: apex.updated_at, gtins: { 47561977528654: "5710441326304" } },
+        ],
+      ]),
+    });
+    const items = await collect(ctx, ["hay"]);
+    expect(jsCalls(ctx)).toEqual([HAY_JS]);
+    expect(item(items, "47561977528654")).toMatchObject({ gtin: "5710441326304", price: 125 });
+    expect(ctx.fetchText).toHaveBeenLastCalledWith(`${BASE}/products.json?limit=250&amp;page=3`);
   });
 
   it("produit Connox : titre sans marque, prix en euros, EAN du barcode", async () =&gt; {
