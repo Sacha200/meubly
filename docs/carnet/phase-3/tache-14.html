@@ -536,7 +536,7 @@ export async function fetchAllowedImage(url, { allowedHosts, maxBytes = MAX_IMAG
     <section id="retenir">
       <h2>À retenir</h2>
       <ul class="plain">
-        <li><b>Relire avant de toucher la prod :</b> les deux défauts trouvés par la relecture auraient laissé 12 catégories vides et cassé la génération IA, sans qu'aucun test ne le signale.</li>
+        <li><b>Relire avant de toucher la prod :</b> la relecture a trouvé deux défauts, corrigés avant la mise en prod. Sans elle, 12 catégories vides seraient restées sur le site et la génération IA aurait été cassée, et aucun test ne l'aurait signalé.</li>
         <li><b>Chiffrer avec la même logique que la migration</b> reproduit son erreur : le premier chiffrage annonçait 0 catégorie supprimée, comme la migration fautive.</li>
         <li><b>À regarder à la clôture :</b> 8 199 produits affichés pour 8 218 en base (sans doute sans offre active, non vérifié) ; 935 « mises à jour » sur la première collecte Nordic Nest ; 54 erreurs Nordic Nest non conservées.</li>
         <li><b>Suite :</b> la collecte tourne chaque nuit à 3 h UTC. Tâche 15, clôture de phase, après 7 nuits de collecte.</li>
