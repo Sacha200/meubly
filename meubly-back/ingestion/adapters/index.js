@@ -31,6 +31,7 @@ import { shopify } from "./shopify.js";
 
 /**
  * @typedef {Object} Adapter
+ * @property {number} [staleAfterDays=3] delai sans nouvelle observation avant de perimer une offre
  * @property {(ctx: AdapterCtx) => Promise<Set<string>>} listBrands  marques normalisees (normText)
  * @property {(ctx: AdapterCtx, brands: Set<string>) => AsyncGenerator<ScrapedItem>} listItems
  */
