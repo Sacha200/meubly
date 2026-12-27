@@ -249,24 +249,33 @@ export const ingestionRepository = {
     );
   },
 
-  /** Peremption : stale apres 3 jours sans etre vue, removed apres 14. */
-  async expireOffers(partnerId, now) {
-    must(
-      await supabase
-        .from("offer")
-        .update({ status: "removed" })
-        .eq("partner_id", partnerId)
-        .eq("status", "stale")
-        .lt("last_seen_at", daysBefore(now, 14))
-    );
-    must(
-      await supabase
-        .from("offer")
-        .update({ status: "stale" })
-        .eq("partner_id", partnerId)
-        .eq("status", "active")
-        .lt("last_seen_at", daysBefore(now, 3))
-    );
+  /**
+   * Perime les offres par lots : le trigger de cache se declenche sur chaque ligne,
+   * et une mise a jour globale depasse le statement_timeout de 8 s de PostgREST.
+   */
+  async expireOffers(partnerId, now, { staleAfterDays = 3, batchSize = 200 } = {}) {
+    async function transition(from, to, days) {
+      const cutoff = daysBefore(now, days);
+      const matching = (query) =>
+        query.eq("partner_id", partnerId).eq("status", from).lt("last_seen_at", cutoff);
+
+      // Curseur sur offer_id : chaque lot avance, meme si une mise a jour ne change rien.
+      let after = null;
+      while (true) {
+        let select = matching(supabase.from("offer").select("offer_id"));
+        if (after) select = select.gt("offer_id", after);
+        const rows = must(await select.order("offer_id").limit(batchSize));
+        if (rows.length === 0) break;
+
+        const ids = rows.map(({ offer_id }) => offer_id);
+        must(await matching(supabase.from("offer").update({ status: to })).in("offer_id", ids));
+        if (rows.length < batchSize) break;
+        after = ids.at(-1);
+      }
+    }
+
+    await transition("stale", "removed", 14);
+    await transition("active", "stale", staleAfterDays);
   },
 
   /**

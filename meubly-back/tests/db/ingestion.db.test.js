@@ -209,6 +209,37 @@ describe("collecte (base locale)", () => {
     expect(status[oldId]).toBe("removed");
   });
 
+  it("perime toutes les offres reparties sur plusieurs lots", async () => {
+    const now = new Date();
+    await run(
+      shopA,
+      Array.from({ length: 5 }, () => item({ gtin: ean() })),
+      { now }
+    );
+    const { error } = await admin
+      .from("offer")
+      .update({ last_seen_at: new Date(now.getTime() - 5 * DAY).toISOString() })
+      .eq("partner_id", shopA.partner_id);
+    if (error) throw error;
+
+    await repo.expireOffers(shopA.partner_id, now, { batchSize: 2 });
+
+    expect((await offersOf(shopA.partner_id)).map((offer) => offer.status)).toEqual(
+      Array(5).fill("stale")
+    );
+  });
+
+  it("garde une offre de cinq jours active avec un delai de sept jours", async () => {
+    const now = new Date();
+    await run(shopA, [item({ gtin: ean() })], { now: new Date(now.getTime() - 5 * DAY) });
+
+    await repo.expireOffers(shopA.partner_id, now, { staleAfterDays: 7 });
+    expect((await offersOf(shopA.partner_id)).map((offer) => offer.status)).toEqual(["active"]);
+
+    await repo.expireOffers(shopA.partner_id, now);
+    expect((await offersOf(shopA.partner_id)).map((offer) => offer.status)).toEqual(["stale"]);
+  });
+
   it("donne la date de derniere lecture de chaque page, meme sans date de modification", async () => {
     const page = item({ pageId: "/fiche-nn/", pageUpdatedAt: null, gtin: ean() });
     await run(shopA, [page]);

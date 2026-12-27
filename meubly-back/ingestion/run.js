@@ -18,7 +18,6 @@ const MAX_FAILURE_RATE = 0.2;
  */
 export async function runPartner({ partner, adapter, brands, repo, fetchText, now = new Date() }) {
   const partnerId = partner.partner_id;
-  const runId = await repo.startRun(partnerId);
   const result = { seen: 0, created: 0, updated: 0, errors: [] };
   const offered = new Set(); // meubles qui ont deja recu une offre de ce marchand pendant l'execution
   let failures = 0;
@@ -61,6 +60,7 @@ export async function runPartner({ partner, adapter, brands, repo, fetchText, no
     if (decision.action === "attach") result.updated += 1;
   }
 
+  const runId = await repo.startRun(partnerId);
   try {
     const ctx = {
       config: partner.adapter_config,
@@ -78,13 +78,15 @@ export async function runPartner({ partner, adapter, brands, repo, fetchText, no
     }
     if (failures > result.seen * MAX_FAILURE_RATE) status = "failed";
     else status = result.errors.length ? "partial" : "succeeded";
+    // Une lecture bloquee ou trop d'erreurs par article empechent la peremption.
+    if (status !== "failed") {
+      await repo.expireOffers(partnerId, now, { staleAfterDays: adapter.staleAfterDays ?? 3 });
+    }
   } catch (error) {
-    // BlockedError, ou toute erreur de lecture du catalogue : on s'arrete sans rien perimer.
     result.errors.push({ externalId: null, message: error.message });
     status = "failed";
+  } finally {
+    await repo.finishRun(runId, { status, ...result });
   }
-
-  if (status !== "failed") await repo.expireOffers(partnerId, now);
-  await repo.finishRun(runId, { status, ...result });
   return { status, ...result };
 }

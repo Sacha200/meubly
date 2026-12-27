@@ -103,6 +103,8 @@ function* toItems(pageUrl, html) {
 
 /** @type {import("./index.js").Adapter} */
 export const nordicnest = {
+  staleAfterDays: 7, // Le roulement de maxPagesPerRun fiches prend environ cinq nuits.
+
   async listBrands(ctx) {
     return new Set((await brandPages(ctx)).map(brandOf));
   },
