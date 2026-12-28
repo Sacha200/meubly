@@ -1,3 +1,5 @@
+// For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
+import storybook from "eslint-plugin-storybook";
 import globals from "globals";
 import js from "@eslint/js";
 import pluginVue from "eslint-plugin-vue";
@@ -7,6 +9,7 @@ export default [
   {
     ignores: [
       "dist/**",
+      "storybook-static/**",
       "node_modules/**",
       "coverage/**",
       "cypress/videos/**",
@@ -42,4 +45,5 @@ export default [
     },
   },
   prettier,
+  ...storybook.configs["flat/recommended"],
 ];
