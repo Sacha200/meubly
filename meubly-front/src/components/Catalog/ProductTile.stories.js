@@ -13,7 +13,7 @@ const product = {
 };
 
 const meta = preview.meta({
-  tags: ["ai-generated", "needs-work"],
+  tags: ["ai-generated"],
   component: ProductTile,
   args: { product },
   parameters: { layout: "centered" },

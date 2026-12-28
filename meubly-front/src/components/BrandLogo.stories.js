@@ -3,7 +3,7 @@ import preview from "../../.storybook/preview.js";
 import BrandLogo from "./BrandLogo.vue";
 
 const meta = preview.meta({
-  tags: ["ai-generated", "needs-work"],
+  tags: ["ai-generated"],
   component: BrandLogo,
 });
 

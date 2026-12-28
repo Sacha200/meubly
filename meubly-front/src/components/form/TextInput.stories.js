@@ -3,7 +3,7 @@ import preview from "../../../.storybook/preview.js";
 import TextInput from "./TextInput.vue";
 
 const meta = preview.meta({
-  tags: ["ai-generated", "needs-work"],
+  tags: ["ai-generated"],
   component: TextInput,
   args: { id: "product-name", label: "Nom du produit", placeholder: "Chaise de salle à manger" },
 });
