@@ -315,6 +315,16 @@ npm run test:coverage
 npm run test:e2e
 ```
 
+### Storybook (catalogue de composants front)
+
+```bash
+cd meubly-front
+npm run storybook        # http://localhost:6006
+npm run build-storybook  # verifie en CI
+```
+
+Stories colocalisees (`src/components/**/*.stories.js`), preview dans `meubly-front/.storybook/preview.js` (PrimeVue, Pinia, router en memoire, Tailwind, menu de theme clair/sombre, panneau a11y). Local uniquement, rien n'est publie. Les tests automatiques des stories (`@storybook/addon-vitest`) attendent le passage a Vitest 4.
+
 ---
 
 ## Documentation projet
