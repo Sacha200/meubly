@@ -42,7 +42,7 @@
     "@storybook/addon-docs": "^11.1.2",
     "@storybook/vue3-vite": "^11.1.2",
     "@testing-library/vue": "^8.1.0",
-    "@vitest/ui": "^3.2.4",
+    "@vitest/ui": "^4.1.12",
     "@vue/test-utils": "^2.4.6",
     "cypress": "^13.6.0",
     "eslint": "^10.12.0",
@@ -53,6 +53,6 @@
     "jsdom": "^26.1.0",
     "prettier": "^3.9.10",
     "storybook": "^11.1.2",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   }
 }
