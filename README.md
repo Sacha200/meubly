@@ -321,9 +321,10 @@ npm run test:e2e
 cd meubly-front
 npm run storybook        # http://localhost:6006
 npm run build-storybook  # verifie en CI
+npm run test:stories     # chaque story rendue dans Chromium (Playwright) + controles a11y, aussi en CI
 ```
 
-Stories colocalisees (`src/components/**/*.stories.js`), preview dans `meubly-front/.storybook/preview.js` (PrimeVue, Pinia, router en memoire, Tailwind, menu de theme clair/sombre, panneau a11y). Local uniquement, rien n'est publie. Les tests automatiques des stories (`@storybook/addon-vitest`) attendent le passage a Vitest 4.
+Stories colocalisees (`src/components/**/*.stories.js`), preview dans `meubly-front/.storybook/preview.js` (PrimeVue, Pinia, router en memoire, Tailwind, menu de theme clair/sombre, panneau a11y). Local uniquement, rien n'est publie. `npm run test:run` ne lance que les tests unitaires (projet Vitest `unit`) ; premiere fois en local : `npx playwright install chromium`.
 
 ---
 

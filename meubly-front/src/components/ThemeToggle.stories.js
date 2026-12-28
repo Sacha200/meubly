@@ -3,7 +3,7 @@ import preview from "../../.storybook/preview.js";
 import ThemeToggle from "./ThemeToggle.vue";
 
 const meta = preview.meta({
-  tags: ["ai-generated", "needs-work"],
+  tags: ["ai-generated"],
   component: ThemeToggle,
 });
 
